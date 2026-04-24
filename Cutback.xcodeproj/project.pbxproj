@@ -6,20 +6,144 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		5CA909002F9A060000D97117 /* Cutback Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 5CA908272F9A058D00D97117 /* Cutback Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5CA908392F9A05FB00D97117 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5CA908382F9A05FB00D97117 /* WidgetKit.framework */; };
+		5CA9083B2F9A05FB00D97117 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5CA9083A2F9A05FB00D97117 /* SwiftUI.framework */; };
+		5CA9084A2F9A05FC00D97117 /* Cutback watchExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5CA908362F9A05FB00D97117 /* Cutback watchExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1B100071111111111111111 /* CutbackWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A1B100011111111111111111 /* CutbackWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5CA909012F9A060100D97117 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5CD38E262F86A35700FC619E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5CA908262F9A058D00D97117;
+			remoteInfo = "Cutback Watch App";
+		};
+		5CA908482F9A05FC00D97117 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5CD38E262F86A35700FC619E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5CA908352F9A05FB00D97117;
+			remoteInfo = "Cutback watchExtension";
+		};
+		A1B100091111111111111111 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5CD38E262F86A35700FC619E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1B100081111111111111111;
+			remoteInfo = CutbackWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		5CA908222F9A04BF00D97117 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				5CA909002F9A060000D97117 /* Cutback Watch App.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5CA9084F2F9A05FC00D97117 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5CA9084A2F9A05FC00D97117 /* Cutback watchExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B100061111111111111111 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A1B100071111111111111111 /* CutbackWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		5CA908272F9A058D00D97117 /* Cutback Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Cutback Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		5CA908362F9A05FB00D97117 /* Cutback watchExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Cutback watchExtension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		5CA908382F9A05FB00D97117 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		5CA9083A2F9A05FB00D97117 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		5CD38E2E2F86A35700FC619E /* Cutback.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cutback.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B100011111111111111111 /* CutbackWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CutbackWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		5CA9084B2F9A05FC00D97117 /* Exceptions for "Cutback watch" folder in "Cutback watchExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5CA908352F9A05FB00D97117 /* Cutback watchExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		5CA908282F9A058D00D97117 /* Cutback Watch App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "Cutback Watch App";
+			sourceTree = "<group>";
+		};
+		5CA9083C2F9A05FB00D97117 /* Cutback watch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5CA9084B2F9A05FC00D97117 /* Exceptions for "Cutback watch" folder in "Cutback watchExtension" target */,
+			);
+			path = "Cutback watch";
+			sourceTree = "<group>";
+		};
 		5CD38E302F86A35700FC619E /* Cutback */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Cutback;
 			sourceTree = "<group>";
 		};
+		A1B100021111111111111111 /* CutbackWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CutbackWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		5CA908242F9A058D00D97117 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5CA908332F9A05FB00D97117 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5CA9083B2F9A05FB00D97117 /* SwiftUI.framework in Frameworks */,
+				5CA908392F9A05FB00D97117 /* WidgetKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		5CD38E2B2F86A35700FC619E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B100031111111111111111 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -29,10 +153,23 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		5CA908372F9A05FB00D97117 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				5CA908382F9A05FB00D97117 /* WidgetKit.framework */,
+				5CA9083A2F9A05FB00D97117 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		5CD38E252F86A35700FC619E = {
 			isa = PBXGroup;
 			children = (
 				5CD38E302F86A35700FC619E /* Cutback */,
+				A1B100021111111111111111 /* CutbackWidget */,
+				5CA908282F9A058D00D97117 /* Cutback Watch App */,
+				5CA9083C2F9A05FB00D97117 /* Cutback watch */,
+				5CA908372F9A05FB00D97117 /* Frameworks */,
 				5CD38E2F2F86A35700FC619E /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +178,9 @@
 			isa = PBXGroup;
 			children = (
 				5CD38E2E2F86A35700FC619E /* Cutback.app */,
+				A1B100011111111111111111 /* CutbackWidget.appex */,
+				5CA908272F9A058D00D97117 /* Cutback Watch App.app */,
+				5CA908362F9A05FB00D97117 /* Cutback watchExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,6 +188,52 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		5CA908262F9A058D00D97117 /* Cutback Watch App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5CA9082F2F9A058E00D97117 /* Build configuration list for PBXNativeTarget "Cutback Watch App" */;
+			buildPhases = (
+				5CA908232F9A058D00D97117 /* Sources */,
+				5CA908242F9A058D00D97117 /* Frameworks */,
+				5CA908252F9A058D00D97117 /* Resources */,
+				5CA9084F2F9A05FC00D97117 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5CA908492F9A05FC00D97117 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5CA908282F9A058D00D97117 /* Cutback Watch App */,
+			);
+			name = "Cutback Watch App";
+			packageProductDependencies = (
+			);
+			productName = "Cutback Watch App";
+			productReference = 5CA908272F9A058D00D97117 /* Cutback Watch App.app */;
+			productType = "com.apple.product-type.application";
+		};
+		5CA908352F9A05FB00D97117 /* Cutback watchExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5CA9084C2F9A05FC00D97117 /* Build configuration list for PBXNativeTarget "Cutback watchExtension" */;
+			buildPhases = (
+				5CA908322F9A05FB00D97117 /* Sources */,
+				5CA908332F9A05FB00D97117 /* Frameworks */,
+				5CA908342F9A05FB00D97117 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5CA9083C2F9A05FB00D97117 /* Cutback watch */,
+			);
+			name = "Cutback watchExtension";
+			packageProductDependencies = (
+			);
+			productName = "Cutback watchExtension";
+			productReference = 5CA908362F9A05FB00D97117 /* Cutback watchExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		5CD38E2D2F86A35700FC619E /* Cutback */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5CD38E392F86A35900FC619E /* Build configuration list for PBXNativeTarget "Cutback" */;
@@ -55,10 +241,14 @@
 				5CD38E2A2F86A35700FC619E /* Sources */,
 				5CD38E2B2F86A35700FC619E /* Frameworks */,
 				5CD38E2C2F86A35700FC619E /* Resources */,
+				A1B100061111111111111111 /* Embed App Extensions */,
+				5CA908222F9A04BF00D97117 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				5CA909022F9A060100D97117 /* PBXTargetDependency */,
+				A1B1000A1111111111111111 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				5CD38E302F86A35700FC619E /* Cutback */,
@@ -70,6 +260,28 @@
 			productReference = 5CD38E2E2F86A35700FC619E /* Cutback.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A1B100081111111111111111 /* CutbackWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B1000D1111111111111111 /* Build configuration list for PBXNativeTarget "CutbackWidget" */;
+			buildPhases = (
+				A1B100041111111111111111 /* Sources */,
+				A1B100031111111111111111 /* Frameworks */,
+				A1B100051111111111111111 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1B100021111111111111111 /* CutbackWidget */,
+			);
+			name = CutbackWidget;
+			packageProductDependencies = (
+			);
+			productName = CutbackWidget;
+			productReference = A1B100011111111111111111 /* CutbackWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -80,7 +292,16 @@
 				LastSwiftUpdateCheck = 2640;
 				LastUpgradeCheck = 2640;
 				TargetAttributes = {
+					5CA908262F9A058D00D97117 = {
+						CreatedOnToolsVersion = 26.4.1;
+					};
+					5CA908352F9A05FB00D97117 = {
+						CreatedOnToolsVersion = 26.4.1;
+					};
 					5CD38E2D2F86A35700FC619E = {
+						CreatedOnToolsVersion = 26.4;
+					};
+					A1B100081111111111111111 = {
 						CreatedOnToolsVersion = 26.4;
 					};
 				};
@@ -100,12 +321,36 @@
 			projectRoot = "";
 			targets = (
 				5CD38E2D2F86A35700FC619E /* Cutback */,
+				A1B100081111111111111111 /* CutbackWidget */,
+				5CA908262F9A058D00D97117 /* Cutback Watch App */,
+				5CA908352F9A05FB00D97117 /* Cutback watchExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		5CA908252F9A058D00D97117 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5CA908342F9A05FB00D97117 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		5CD38E2C2F86A35700FC619E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B100051111111111111111 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -115,7 +360,28 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		5CA908232F9A058D00D97117 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5CA908322F9A05FB00D97117 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		5CD38E2A2F86A35700FC619E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B100041111111111111111 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -124,7 +390,165 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		5CA909022F9A060100D97117 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5CA908262F9A058D00D97117 /* Cutback Watch App */;
+			targetProxy = 5CA909012F9A060100D97117 /* PBXContainerItemProxy */;
+		};
+		5CA908492F9A05FC00D97117 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5CA908352F9A05FB00D97117 /* Cutback watchExtension */;
+			targetProxy = 5CA908482F9A05FC00D97117 /* PBXContainerItemProxy */;
+		};
+		A1B1000A1111111111111111 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1B100081111111111111111 /* CutbackWidget */;
+			targetProxy = A1B100091111111111111111 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		5CA908302F9A058E00D97117 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Cutback Watch App/CutbackWatchApp.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = L3CTVRMA24;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Cutback;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shansan.cutback.Cutback;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.4;
+			};
+			name = Debug;
+		};
+		5CA908312F9A058E00D97117 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Cutback Watch App/CutbackWatchApp.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = L3CTVRMA24;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Cutback;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shansan.cutback.Cutback;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 26.4;
+			};
+			name = Release;
+		};
+		5CA9084D2F9A05FC00D97117 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = "Cutback watch/Cutback_watch.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = L3CTVRMA24;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Cutback watch/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Cutback Counter";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.watchkitapp.Cutbackwatch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.4;
+			};
+			name = Debug;
+		};
+		5CA9084E2F9A05FC00D97117 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = "Cutback watch/Cutback_watch.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = L3CTVRMA24;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Cutback watch/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Cutback Counter";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.watchkitapp.Cutbackwatch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 26.4;
+			};
+			name = Release;
+		};
 		5CD38E372F86A35900FC619E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -244,8 +668,9 @@
 		5CD38E3A2F86A35900FC619E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = CutbackLogo;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Cutback/Cutback.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L3CTVRMA24;
@@ -288,8 +713,9 @@
 		5CD38E3B2F86A35900FC619E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = CutbackLogo;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Cutback/Cutback.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L3CTVRMA24;
@@ -329,9 +755,85 @@
 			};
 			name = Release;
 		};
+		A1B1000B1111111111111111 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = CutbackWidget/CutbackWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = L3CTVRMA24;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "CutbackWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Cut Back";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.CutbackWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A1B1000C1111111111111111 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = CutbackWidget/CutbackWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = L3CTVRMA24;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "CutbackWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Cut Back";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.CutbackWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		5CA9082F2F9A058E00D97117 /* Build configuration list for PBXNativeTarget "Cutback Watch App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5CA908302F9A058E00D97117 /* Debug */,
+				5CA908312F9A058E00D97117 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5CA9084C2F9A05FC00D97117 /* Build configuration list for PBXNativeTarget "Cutback watchExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5CA9084D2F9A05FC00D97117 /* Debug */,
+				5CA9084E2F9A05FC00D97117 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		5CD38E292F86A35700FC619E /* Build configuration list for PBXProject "Cutback" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -346,6 +848,15 @@
 			buildConfigurations = (
 				5CD38E3A2F86A35900FC619E /* Debug */,
 				5CD38E3B2F86A35900FC619E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1B1000D1111111111111111 /* Build configuration list for PBXNativeTarget "CutbackWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1B1000B1111111111111111 /* Debug */,
+				A1B1000C1111111111111111 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -4,4 +4,12 @@
    <FileRef
       location = "self:">
    </FileRef>
+   <Group
+      location = "group:CutbackWidget"
+      name = "CutbackWidget">
+   </Group>
+   <Group
+      location = "group:Configuration"
+      name = "Configuration">
+   </Group>
 </Workspace>
