@@ -194,7 +194,7 @@ private struct WatchDashboardScreen: View {
     private var header: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Cutback")
+                Text("Cutback Habits")
                     .font(.system(size: 21, weight: .heavy))
                     .foregroundStyle(.black)
 

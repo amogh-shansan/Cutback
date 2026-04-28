@@ -24,12 +24,13 @@ struct DayRecord: Identifiable {
     let symbol: String
     let coffee: Int
     let cigarettes: Int
+    let breathingResets: Int
 
     var total: Int {
         coffee + cigarettes
     }
 
-    init(date: Date, coffee: Int, cigarettes: Int) {
+    init(date: Date, coffee: Int, cigarettes: Int, breathingResets: Int = 0) {
         let weekday = Calendar.current.component(.weekday, from: date)
         let details = Self.weekdayDetails[weekday] ?? ("Sun", "Sunday", "🌅")
 
@@ -39,6 +40,7 @@ struct DayRecord: Identifiable {
         self.symbol = details.symbol
         self.coffee = coffee
         self.cigarettes = cigarettes
+        self.breathingResets = breathingResets
     }
 
     private static let weekdayDetails: [Int: (shortName: String, fullName: String, symbol: String)] = [

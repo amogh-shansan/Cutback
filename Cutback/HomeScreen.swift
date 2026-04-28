@@ -12,8 +12,14 @@ struct HomeScreen: View {
     let cigaretteGoal: Int
     let trackCoffee: Bool
     let trackCigarettes: Bool
+    let cigaretteBreatheDuration: Int
+    let coffeeSipDuration: Int
     let onAddCoffee: () -> Void
     let onAddCigarette: () -> Void
+    let onOpenCigaretteMindfulMoment: () -> Void
+    let onOpenCoffeeMindfulMoment: () -> Void
+    let onUpdateCigaretteMindfulDuration: (Int) -> Void
+    let onUpdateCoffeeMindfulDuration: (Int) -> Void
     let onOpenHistory: () -> Void
     let onOpenProfile: () -> Void
 
@@ -88,6 +94,19 @@ struct HomeScreen: View {
                             .fill(Color.black.opacity(0.06))
                             .frame(height: 1)
                     }
+                }
+
+                if trackCigarettes || trackCoffee {
+                    MindfulMomentsSection(
+                        trackCigarettes: trackCigarettes,
+                        trackCoffee: trackCoffee,
+                        cigaretteBreatheDuration: cigaretteBreatheDuration,
+                        coffeeSipDuration: coffeeSipDuration,
+                        onOpenCigaretteMindfulMoment: onOpenCigaretteMindfulMoment,
+                        onOpenCoffeeMindfulMoment: onOpenCoffeeMindfulMoment,
+                        onUpdateCigaretteMindfulDuration: onUpdateCigaretteMindfulDuration,
+                        onUpdateCoffeeMindfulDuration: onUpdateCoffeeMindfulDuration
+                    )
                 }
 
                 WeeklyTrendCard(
@@ -381,6 +400,322 @@ private struct DashboardRewardCard: View {
     }
 }
 
+private struct MindfulMomentsSection: View {
+    let trackCigarettes: Bool
+    let trackCoffee: Bool
+    let cigaretteBreatheDuration: Int
+    let coffeeSipDuration: Int
+    let onOpenCigaretteMindfulMoment: () -> Void
+    let onOpenCoffeeMindfulMoment: () -> Void
+    let onUpdateCigaretteMindfulDuration: (Int) -> Void
+    let onUpdateCoffeeMindfulDuration: (Int) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if trackCigarettes {
+                MindfulMomentCard(
+                    title: "Breathing reset",
+                    duration: cigaretteBreatheDuration,
+                    subtitle: "Guided breath",
+                    durationOptions: [30, 45, 60],
+                    decorativeKind: .breathing,
+                    accent: Color(hex: "4FC3F7"),
+                    background: [Color(hex: "EAF7FF"), Color(hex: "D8F0FF")],
+                    actionTitle: "Start",
+                    action: onOpenCigaretteMindfulMoment,
+                    onSelectDuration: onUpdateCigaretteMindfulDuration
+                ) {
+                    BreathingResetGraphic()
+                }
+            }
+
+            if trackCoffee {
+                MindfulMomentCard(
+                    title: "Coffee slow sip",
+                    duration: coffeeSipDuration,
+                    subtitle: "Savor break",
+                    durationOptions: [10, 20, 30],
+                    decorativeKind: .coffee,
+                    accent: Color(hex: "A0603A"),
+                    background: [Color(hex: "F6EADB"), Color(hex: "EAD8C0")],
+                    actionTitle: "Start",
+                    action: onOpenCoffeeMindfulMoment,
+                    onSelectDuration: onUpdateCoffeeMindfulDuration
+                ) {
+                    CoffeeSlowSipGraphic()
+                }
+            }
+        }
+    }
+}
+
+private struct MindfulMomentCard<Graphic: View>: View {
+    enum DecorativeKind {
+        case breathing
+        case coffee
+    }
+
+    let title: String
+    let duration: Int
+    let subtitle: String
+    let durationOptions: [Int]
+    let decorativeKind: DecorativeKind
+    let accent: Color
+    let background: [Color]
+    let actionTitle: String
+    let action: () -> Void
+    let onSelectDuration: (Int) -> Void
+    @ViewBuilder let graphic: Graphic
+
+    var body: some View {
+        ZStack {
+            patternOverlay
+            decorativeOverlay
+
+            Button(action: action) {
+                HStack(alignment: .center, spacing: 20) {
+                    ZStack {
+                        Circle()
+                            .fill(Color.white.opacity(0.22))
+                            .frame(width: 128, height: 128)
+
+                        Circle()
+                            .stroke(Color.white.opacity(0.4), lineWidth: 1)
+                            .frame(width: 128, height: 128)
+
+                        graphic
+                            .frame(width: 108, height: 108)
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(title)
+                                .font(.system(size: 17, weight: .bold))
+                                .foregroundStyle(.black)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            Text(subtitle)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(accent.opacity(0.82))
+
+                            Text(descriptionText)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(.black.opacity(0.58))
+                                .padding(.top, 4)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        Spacer(minLength: 0)
+
+                        Spacer(minLength: 36)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.trailing, 24)
+                }
+                .frame(maxWidth: .infinity, minHeight: 172, alignment: .leading)
+                .padding(.leading, 16)
+                .padding(.trailing, 18)
+                .padding(.vertical, 16)
+                .background(
+                    LinearGradient(colors: background, startPoint: .topLeading, endPoint: .bottomTrailing)
+                )
+                .overlay {
+                    Rectangle()
+                        .stroke(Color.black.opacity(0.05), lineWidth: 1)
+                }
+                }
+                .buttonStyle(.plain)
+
+            HStack(alignment: .bottom, spacing: 16) {
+                Spacer(minLength: 0)
+
+                Menu {
+                    ForEach(durationOptions, id: \.self) { seconds in
+                        Button {
+                            onSelectDuration(seconds)
+                        } label: {
+                            Text("\(seconds) seconds")
+                        }
+                    }
+                } label: {
+                    timerButton
+                }
+                .buttonStyle(.plain)
+
+                Text(actionTitle)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(accent, in: Capsule())
+                    .contentShape(Capsule())
+                    .onTapGesture(perform: action)
+            }
+            .padding(.leading, 18)
+            .padding(.trailing, 28)
+            .padding(.bottom, 16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }
+    }
+
+    @ViewBuilder
+    private var decorativeOverlay: some View {
+        switch decorativeKind {
+        case .breathing:
+            HStack(spacing: 12) {
+                ForEach(0..<3, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 999, style: .continuous)
+                        .fill(accent.opacity(0.1 - Double(index) * 0.02))
+                        .frame(width: 44 - CGFloat(index * 8), height: 8)
+                        .rotationEffect(.degrees(-18))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .topTrailing)
+            .padding(.top, 24)
+            .padding(.trailing, 20)
+
+        case .coffee:
+            HStack(spacing: 10) {
+                Capsule()
+                    .fill(Color.white.opacity(0.42))
+                    .frame(width: 8, height: 26)
+                Capsule()
+                    .fill(accent.opacity(0.14))
+                    .frame(width: 8, height: 34)
+                Capsule()
+                    .fill(Color.white.opacity(0.34))
+                    .frame(width: 8, height: 22)
+            }
+            .rotationEffect(.degrees(-10))
+            .frame(maxWidth: .infinity, alignment: .topTrailing)
+            .padding(.top, 22)
+            .padding(.trailing, 22)
+        }
+    }
+
+    @ViewBuilder
+    private var patternOverlay: some View {
+        switch decorativeKind {
+        case .breathing:
+            VStack(spacing: 16) {
+                ForEach(0..<6, id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: 999, style: .continuous)
+                        .fill(Color.white.opacity(0.22))
+                        .frame(height: 2)
+                }
+            }
+            .padding(.leading, 18)
+            .padding(.trailing, 150)
+            .rotationEffect(.degrees(-8))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .blendMode(.softLight)
+
+        case .coffee:
+            HStack(spacing: 14) {
+                ForEach(0..<5, id: \.self) { _ in
+                    Circle()
+                        .stroke(Color.white.opacity(0.18), lineWidth: 1.25)
+                        .frame(width: 42, height: 42)
+                }
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, 150)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .blendMode(.softLight)
+        }
+    }
+
+    private var descriptionText: String {
+        switch decorativeKind {
+        case .breathing:
+            return "Use a short guided breathing reset to slow the moment down."
+        case .coffee:
+            return "Take a slower sip and pause before your next cup."
+        }
+    }
+
+    private var timerButton: some View {
+        HStack(spacing: 8) {
+            Text("\(duration)s")
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 10, weight: .bold))
+        }
+        .foregroundStyle(accent)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color.white.opacity(0.9), in: Capsule())
+        .overlay {
+            Capsule()
+                .stroke(accent.opacity(0.14), lineWidth: 1)
+        }
+    }
+}
+
+private struct BreathingResetGraphic: View {
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color.white.opacity(0.22))
+                .frame(width: 92, height: 92)
+                .blur(radius: 6)
+
+            Circle()
+                .stroke(Color.white.opacity(0.58), lineWidth: 10)
+                .frame(width: 96, height: 96)
+
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [Color.white.opacity(0.88), Color(hex: "4FC3F7").opacity(0.42)],
+                        center: .center,
+                        startRadius: 8,
+                        endRadius: 54
+                    )
+                )
+                .frame(width: 66, height: 66)
+
+            Image(systemName: "wind")
+                .font(.system(size: 30, weight: .bold))
+                .foregroundStyle(Color(hex: "1E88E5"))
+        }
+    }
+}
+
+private struct CoffeeSlowSipGraphic: View {
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color.white.opacity(0.24))
+                .frame(width: 92, height: 92)
+                .blur(radius: 6)
+
+            Circle()
+                .stroke(Color.white.opacity(0.5), lineWidth: 10)
+                .frame(width: 96, height: 96)
+
+            ZStack {
+                Image(systemName: "cup.and.saucer.fill")
+                    .font(.system(size: 34, weight: .bold))
+                    .foregroundStyle(Color(hex: "A0603A"))
+
+                HStack(spacing: 6) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.82))
+                        .frame(width: 5, height: 18)
+                        .offset(x: -10, y: -24)
+
+                    Capsule()
+                        .fill(Color.white.opacity(0.92))
+                        .frame(width: 5, height: 22)
+                        .offset(x: -2, y: -28)
+                }
+            }
+        }
+    }
+}
+
 private struct WeeklyTrendCard: View {
     let records: [DayRecord]
     let trackCoffee: Bool
@@ -390,7 +725,11 @@ private struct WeeklyTrendCard: View {
     private var maxValue: Int {
         max(
             records
-                .flatMap { [trackCoffee ? $0.coffee : 0, trackCigarettes ? $0.cigarettes : 0] }
+                .flatMap { [
+                    trackCoffee ? $0.coffee : 0,
+                    trackCigarettes ? $0.cigarettes : 0,
+                    trackCigarettes ? $0.breathingResets : 0
+                ] }
                 .max() ?? 0,
             1
         )
@@ -420,13 +759,7 @@ private struct WeeklyTrendCard: View {
     }
 
     private var displayRecords: [DayRecord] {
-        guard !records.isEmpty else { return [] }
-
-        let firstTrackedIndex = records.firstIndex { record in
-            (trackCoffee && record.coffee > 0) || (trackCigarettes && record.cigarettes > 0)
-        } ?? max(records.count - 1, 0)
-
-        return Array(records[firstTrackedIndex...])
+        records
     }
 
     private var plotSeries: [TrendSeries] {
@@ -441,6 +774,19 @@ private struct WeeklyTrendCard: View {
                         TrendPoint(id: record.id, dayLabel: record.shortName, dayIndex: index, value: record.cigarettes)
                     },
                     strokeColor: Color(hex: "FF5A5F")
+                )
+            )
+        }
+
+        if trackCigarettes {
+            series.append(
+                TrendSeries(
+                    id: "breathing",
+                    title: "Breathing",
+                    points: displayRecords.enumerated().map { index, record in
+                        TrendPoint(id: record.id, dayLabel: record.shortName, dayIndex: index, value: record.breathingResets)
+                    },
+                    strokeColor: Color(hex: "81D4FA")
                 )
             )
         }
@@ -532,12 +878,12 @@ private struct WeeklyTrendCard: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .stroke(Color.black.opacity(0.06), lineWidth: 1)
+        .background(Color(hex: "EEF4FA"))
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Color.black.opacity(0.06))
+                .frame(height: 1)
         }
-        .shadow(color: .black.opacity(0.06), radius: 18, y: 8)
     }
 
     @ChartContentBuilder
@@ -563,11 +909,22 @@ private struct WeeklyTrendCard: View {
             return (start + 0.18)...(start + 0.82)
         }
 
-        if seriesID == "cigarettes" {
-            return (start + 0.12)...(start + 0.50)
+        if plotSeries.count == 2 {
+            if seriesID == "cigarettes" {
+                return (start + 0.12)...(start + 0.50)
+            }
+
+            return (start + 0.50)...(start + 0.88)
         }
 
-        return (start + 0.50)...(start + 0.88)
+        switch seriesID {
+        case "cigarettes":
+            return (start + 0.08)...(start + 0.34)
+        case "breathing":
+            return (start + 0.38)...(start + 0.62)
+        default:
+            return (start + 0.66)...(start + 0.92)
+        }
     }
 
     private var dayAxisRow: some View {

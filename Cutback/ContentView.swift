@@ -12,6 +12,8 @@ struct ContentView: View {
     @State private var mindfulCount = 0
     @State private var mindfulDismissWorkItem: DispatchWorkItem?
 
+    private let mindfulOverlayLeadInDuration = 3.7
+
     init(store: CutbackStore = CutbackStore()) {
         _store = StateObject(wrappedValue: store)
     }
@@ -51,6 +53,9 @@ struct ContentView: View {
                     goal: mindfulHabit == .coffee ? store.coffeeGoal : store.cigaretteGoal,
                     cigaretteBreatheDuration: store.cigaretteBreatheDuration,
                     coffeeSipDuration: store.coffeeSipDuration,
+                    onBreathingComplete: {
+                        store.logMindfulMoment(for: .cigarettes)
+                    },
                     onDismiss: {
                         withAnimation(.easeOut(duration: 0.3)) {
                             showMindfulMoment = false
@@ -99,15 +104,27 @@ struct ContentView: View {
                     cigaretteGoal: store.cigaretteGoal,
                     trackCoffee: store.trackCoffee,
                     trackCigarettes: store.trackCigarettes,
+                    cigaretteBreatheDuration: store.cigaretteBreatheDuration,
+                    coffeeSipDuration: store.coffeeSipDuration,
                     onAddCoffee: {
                         CounterTapFeedback.shared.play()
                         store.addCoffee()
-                        triggerMindfulMoment(habit: .coffee, count: store.todayCoffee)
                     },
                     onAddCigarette: {
                         CounterTapFeedback.shared.play()
                         store.addCigarette()
-                        triggerMindfulMoment(habit: .cigarettes, count: store.todayCigarettes)
+                    },
+                    onOpenCigaretteMindfulMoment: {
+                        presentMindfulMoment(habit: .cigarettes, count: store.todayCigarettes)
+                    },
+                    onOpenCoffeeMindfulMoment: {
+                        presentMindfulMoment(habit: .coffee, count: store.todayCoffee)
+                    },
+                    onUpdateCigaretteMindfulDuration: { duration in
+                        store.updateMindfulDuration(for: .cigarettes, duration: duration)
+                    },
+                    onUpdateCoffeeMindfulDuration: { duration in
+                        store.updateMindfulDuration(for: .coffee, duration: duration)
                     },
                     onOpenHistory: { showHistory = true },
                     onOpenProfile: { navigationPath.append(.profile) }
@@ -131,10 +148,7 @@ struct ContentView: View {
         }
     }
 
-    private func triggerMindfulMoment(habit: HabitKind, count: Int) {
-        let isMindful = habit == .cigarettes ? store.cigaretteMindfulness : store.coffeeMindfulness
-        guard isMindful else { return }
-
+    private func presentMindfulMoment(habit: HabitKind, count: Int) {
         mindfulDismissWorkItem?.cancel()
         mindfulHabit = habit
         mindfulCount = count
@@ -143,7 +157,7 @@ struct ContentView: View {
         }
 
         let duration: Double = habit == .cigarettes
-            ? Double(store.cigaretteBreatheDuration)
+            ? Double(store.cigaretteBreatheDuration) + mindfulOverlayLeadInDuration + 0.5
             : Double(store.coffeeSipDuration) + 10
 
         let workItem = DispatchWorkItem {

@@ -172,32 +172,31 @@ struct BrandHero: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [.cbBrandPurple, .cbBrandPink],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+            if symbol == "brand.mark" {
+                Image("Cutback logo")
+                    .resizable()
+                    .scaledToFit()
                     .frame(width: 96, height: 96)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .shadow(color: .black.opacity(0.18), radius: 24, y: 12)
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [.cbBrandPurple, .cbBrandPink],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 96, height: 96)
 
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(.white.opacity(0.14))
-                    .frame(width: 72, height: 72)
-                    .blur(radius: 2)
-                    .offset(y: 4)
-
-                if symbol == "brand.mark" {
-                    BrandMark(foreground: .black, size: 40)
-                } else {
                     Image(systemName: symbol)
                         .font(.system(size: 34, weight: .bold))
                         .foregroundStyle(.black)
                 }
+                .shadow(color: .purple.opacity(0.24), radius: 24, y: 12)
             }
-            .shadow(color: .purple.opacity(0.24), radius: 24, y: 12)
 
             Text(title)
                 .font(.system(size: 48, weight: .bold, design: .rounded))

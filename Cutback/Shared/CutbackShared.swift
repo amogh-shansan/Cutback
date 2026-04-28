@@ -9,6 +9,7 @@ enum CutbackShared {
     static let watchEnvelopeKey = "cutback.watch.envelope"
     static let watchSyncRequestKey = "cutback.watch.sync.request"
     static let syncDeviceIDKey = "cutback.sync.device.id"
+    static let appGroupUpdateNotification = "group.com.shansan.cutback.shared.update"
 
     static var sharedDefaults: UserDefaults {
         UserDefaults(suiteName: appGroupIdentifier) ?? .standard

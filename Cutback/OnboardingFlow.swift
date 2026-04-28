@@ -39,7 +39,7 @@ struct OnboardingFlow: View {
                             )
 
                             VStack(alignment: .leading, spacing: 8) {
-                                Text("Cutback")
+                                Text("Cutback Habits")
                                     .font(.system(size: 34, weight: .bold))
                                     .foregroundStyle(.black)
 
@@ -78,8 +78,8 @@ struct OnboardingFlow: View {
 
                                 WelcomePointRow(
                                     systemImage: "brain.head.profile",
-                                    title: "Pause before autopilot",
-                                    subtitle: "Create one small gap between the urge and the action."
+                                    title: "Open a guided pause",
+                                    subtitle: "Use a quick breathing or slow-sip moment whenever you want space before acting."
                                 )
                             }
                         }

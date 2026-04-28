@@ -6,13 +6,20 @@ struct MindfulMomentOverlay: View {
     let goal: Int
     let cigaretteBreatheDuration: Int
     let coffeeSipDuration: Int
+    let onBreathingComplete: () -> Void
     let onDismiss: () -> Void
 
     var body: some View {
         Group {
             switch habit {
             case .cigarettes:
-                BreatheMomentView(count: count, goal: goal, duration: cigaretteBreatheDuration, onDismiss: onDismiss)
+                BreatheMomentView(
+                    count: count,
+                    goal: goal,
+                    duration: cigaretteBreatheDuration,
+                    onComplete: onBreathingComplete,
+                    onDismiss: onDismiss
+                )
             case .coffee:
                 SavorMomentView(count: count, goal: goal, duration: coffeeSipDuration, onDismiss: onDismiss)
             }
@@ -26,6 +33,7 @@ private struct BreatheMomentView: View {
     let count: Int
     let goal: Int
     let duration: Int
+    let onComplete: () -> Void
     let onDismiss: () -> Void
 
     @State private var isBreathing = false
@@ -37,6 +45,8 @@ private struct BreatheMomentView: View {
     @State private var experienceToken = UUID()
     @State private var breathTimer: Timer?
     @State private var countdownTimer: Timer?
+    @State private var mindfulnessMessage = "Come back to your breath."
+    @State private var didCompleteExercise = false
 
     private nonisolated enum BreathPhase: Sendable {
         case breatheIn, breatheOut
@@ -113,7 +123,7 @@ private struct BreatheMomentView: View {
                 .foregroundStyle(textMedium.opacity(0.5))
                 .monospacedDigit()
 
-            Text(cigaretteMessage(count: count, goal: goal))
+            Text(mindfulnessMessage)
                 .font(.system(size: 17, weight: .semibold, design: .rounded))
                 .foregroundStyle(textDark)
                 .multilineTextAlignment(.center)
@@ -129,6 +139,8 @@ private struct BreatheMomentView: View {
         .onAppear {
             let token = UUID()
             experienceToken = token
+            didCompleteExercise = false
+            mindfulnessMessage = Self.mindfulnessPrompts.randomElement() ?? "Come back to your breath."
             withAnimation(.easeInOut(duration: 4).repeatForever(autoreverses: true)) {
                 isBreathing = false
             }
@@ -201,8 +213,16 @@ private struct BreatheMomentView: View {
                 secondsRemaining -= 1
             } else {
                 timer.invalidate()
+                completeExerciseIfNeeded()
             }
         }
+    }
+
+    private func completeExerciseIfNeeded() {
+        guard !didCompleteExercise else { return }
+        didCompleteExercise = true
+        onComplete()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     private func dismiss() {
@@ -218,6 +238,15 @@ private struct BreatheMomentView: View {
         countdownTimer?.invalidate()
         countdownTimer = nil
     }
+
+    private static let mindfulnessPrompts = [
+        "Come back to your breath.",
+        "Pause. Notice what your body needs.",
+        "A slower breath can soften the moment.",
+        "Let this breath create a little space.",
+        "You do not need to rush this moment.",
+        "One calm breath is enough to begin again."
+    ]
 }
 
 // MARK: - Coffee: Slow Sip Timer
@@ -443,22 +472,6 @@ private func playCountdownStartHaptic() {
 }
 
 // MARK: - Messages
-
-private func cigaretteMessage(count: Int, goal: Int) -> String {
-    let ratio = Double(count) / Double(max(goal, 1))
-    switch (count, ratio) {
-    case (1, _):
-        return "First one today. You're aware, and that matters."
-    case (_, ..<0.5):
-        return "You're at \(count) today. Take a breath."
-    case (_, ..<1.0):
-        return "\(count) today. A moment of pause."
-    case (_, 1.0):
-        return "You've reached your limit. You noticed \u{2014} that's progress."
-    default:
-        return "\(count) today. No judgment. Just awareness."
-    }
-}
 
 private func coffeeMessage(count: Int, goal: Int) -> String {
     let ratio = Double(count) / Double(max(goal, 1))

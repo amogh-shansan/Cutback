@@ -10,8 +10,6 @@ struct SettingsSheet: View {
     @State private var trackCoffee = true
     @State private var cigaretteGoal = 5
     @State private var coffeeGoal = 3
-    @State private var cigaretteMindfulness = true
-    @State private var coffeeMindfulness = true
     @State private var cigaretteBreatheDuration = 60
     @State private var coffeeSipDuration = 20
     @State private var hasLoadedState = false
@@ -73,39 +71,6 @@ struct SettingsSheet: View {
                             )
                         }
 
-                        SurfaceCard {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Text("Mindfulness")
-                                    .font(.system(size: 20, weight: .bold))
-
-                                if trackCigarettes {
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        Toggle("Cigarette", isOn: $cigaretteMindfulness)
-                                            .font(.system(size: 16, weight: .semibold))
-                                            .tint(Color(hex: "4FC3F7"))
-
-                                        if cigaretteMindfulness {
-                                            durationPicker(
-                                                label: "Breathing duration",
-                                                options: [30, 45, 60],
-                                                selection: $cigaretteBreatheDuration,
-                                                accent: Color(hex: "4FC3F7")
-                                            )
-                                        }
-                                    }
-                                }
-
-                                if trackCigarettes && trackCoffee {
-                                    Divider()
-                                }
-
-                                if trackCoffee {
-                                    Toggle("Coffee", isOn: $coffeeMindfulness)
-                                        .font(.system(size: 16, weight: .semibold))
-                                        .tint(Color(hex: "A0603A"))
-                                }
-                            }
-                        }
                     }
                     .padding(.horizontal, 20)
                     .padding(.vertical, 20)
@@ -129,10 +94,10 @@ struct SettingsSheet: View {
                             trackCoffee: trackCoffee,
                             cigaretteGoal: cigaretteGoal,
                             coffeeGoal: coffeeGoal,
-                            cigaretteMindfulness: cigaretteMindfulness,
-                            coffeeMindfulness: coffeeMindfulness,
-                            cigaretteBreatheDuration: cigaretteBreatheDuration,
-                            coffeeSipDuration: coffeeSipDuration
+                            cigaretteMindfulness: store.cigaretteMindfulness,
+                            coffeeMindfulness: store.coffeeMindfulness,
+                            cigaretteBreatheDuration: store.cigaretteBreatheDuration,
+                            coffeeSipDuration: store.coffeeSipDuration
                         )
                         dismiss()
                     }
@@ -146,10 +111,6 @@ struct SettingsSheet: View {
                 trackCoffee = store.trackCoffee
                 cigaretteGoal = store.cigaretteGoal
                 coffeeGoal = store.coffeeGoal
-                cigaretteMindfulness = store.cigaretteMindfulness
-                coffeeMindfulness = store.coffeeMindfulness
-                cigaretteBreatheDuration = store.cigaretteBreatheDuration
-                coffeeSipDuration = store.coffeeSipDuration
                 hasLoadedState = true
             }
         }
@@ -163,33 +124,6 @@ struct SettingsSheet: View {
                 trackCigarettes = newValue
             }
         )
-    }
-
-    private func durationPicker(label: String, options: [Int], selection: Binding<Int>, accent: Color) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(label)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.secondary)
-
-            HStack(spacing: 10) {
-                ForEach(options, id: \.self) { seconds in
-                    Button {
-                        selection.wrappedValue = seconds
-                    } label: {
-                        Text("\(seconds)s")
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
-                            .foregroundStyle(selection.wrappedValue == seconds ? .white : .primary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(selection.wrappedValue == seconds ? accent : Color.gray.opacity(0.1))
-                            )
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
     }
 
     private var coffeeBinding: Binding<Bool> {
@@ -212,7 +146,7 @@ struct AboutSheet: View {
             ScrollView(showsIndicators: false) {
                 ReadableContent(maxWidth: 760) {
                     VStack(spacing: 18) {
-                        BrandHero(symbol: "brand.mark", title: "Cutback", subtitle: "Mindful habit tracking for cigarettes and coffee")
+                        BrandHero(symbol: "brand.mark", title: "Cutback Habits", subtitle: "Mindful habit tracking for cigarettes and coffee")
 
                         SurfaceCard {
                             VStack(alignment: .leading, spacing: 12) {
@@ -327,7 +261,7 @@ private struct LegalTextScreen: View {
 private let privacyPolicyText = """
 Last updated: April 24, 2026
 
-Cutback ("we", "our", or "the app") is committed to protecting your privacy.
+Cutback Habits ("we", "our", or "the app") is committed to protecting your privacy.
 
 1. Data Collection
 Cutback does not collect, transmit, or store any personal data on external servers. All tracking data, including daily counts, goals, and preferences, is stored locally on your device and optionally synced via your personal iCloud account.
@@ -357,7 +291,7 @@ If you have questions about this privacy policy, please reach out via the App St
 private let termsAndConditionsText = """
 Last updated: April 24, 2026
 
-By using Cutback ("the app"), you agree to the following terms.
+By using Cutback Habits ("the app"), you agree to the following terms.
 
 1. Acceptance of Terms
 By downloading, installing, or using Cutback, you agree to be bound by these Terms & Conditions. If you do not agree, do not use the app.

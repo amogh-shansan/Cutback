@@ -7,27 +7,27 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		5CA909002F9A060000D97117 /* Cutback Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 5CA908272F9A058D00D97117 /* Cutback Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5CA908392F9A05FB00D97117 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5CA908382F9A05FB00D97117 /* WidgetKit.framework */; };
 		5CA9083B2F9A05FB00D97117 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5CA9083A2F9A05FB00D97117 /* SwiftUI.framework */; };
 		5CA9084A2F9A05FC00D97117 /* Cutback watchExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5CA908362F9A05FB00D97117 /* Cutback watchExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5CA909002F9A060000D97117 /* Cutback Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 5CA908272F9A058D00D97117 /* Cutback Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A1B100071111111111111111 /* CutbackWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A1B100011111111111111111 /* CutbackWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		5CA909012F9A060100D97117 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 5CD38E262F86A35700FC619E /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 5CA908262F9A058D00D97117;
-			remoteInfo = "Cutback Watch App";
-		};
 		5CA908482F9A05FC00D97117 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 5CD38E262F86A35700FC619E /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 5CA908352F9A05FB00D97117;
 			remoteInfo = "Cutback watchExtension";
+		};
+		5CA909012F9A060100D97117 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5CD38E262F86A35700FC619E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5CA908262F9A058D00D97117;
+			remoteInfo = "Cutback Watch App";
 		};
 		A1B100091111111111111111 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -391,15 +391,15 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		5CA909022F9A060100D97117 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 5CA908262F9A058D00D97117 /* Cutback Watch App */;
-			targetProxy = 5CA909012F9A060100D97117 /* PBXContainerItemProxy */;
-		};
 		5CA908492F9A05FC00D97117 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 5CA908352F9A05FB00D97117 /* Cutback watchExtension */;
 			targetProxy = 5CA908482F9A05FC00D97117 /* PBXContainerItemProxy */;
+		};
+		5CA909022F9A060100D97117 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5CA908262F9A058D00D97117 /* Cutback Watch App */;
+			targetProxy = 5CA909012F9A060100D97117 /* PBXContainerItemProxy */;
 		};
 		A1B1000A1111111111111111 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -416,18 +416,18 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Cutback Watch App/CutbackWatchApp.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = L3CTVRMA24;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Cutback;
+				INFOPLIST_KEY_CFBundleDisplayName = "Cutback Habits";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shansan.cutback.Cutback;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -450,18 +450,18 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Cutback Watch App/CutbackWatchApp.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = L3CTVRMA24;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Cutback;
+				INFOPLIST_KEY_CFBundleDisplayName = "Cutback Habits";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shansan.cutback.Cutback;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -486,7 +486,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = "Cutback watch/Cutback_watch.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = L3CTVRMA24;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Cutback watch/Info.plist";
@@ -498,7 +498,7 @@
 					"@executable_path/../../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.watchkitapp.Cutbackwatch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -521,7 +521,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = "Cutback watch/Cutback_watch.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = L3CTVRMA24;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Cutback watch/Info.plist";
@@ -533,7 +533,7 @@
 					"@executable_path/../../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.watchkitapp.Cutbackwatch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -672,13 +672,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Cutback/Cutback.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = L3CTVRMA24;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Cutback Habits";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -693,7 +694,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.4;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -717,13 +718,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Cutback/Cutback.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = L3CTVRMA24;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Cutback Habits";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -738,7 +740,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.4;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -761,7 +763,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = CutbackWidget/CutbackWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = L3CTVRMA24;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "CutbackWidget-Info.plist";
@@ -772,7 +774,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.CutbackWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;
@@ -790,7 +792,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = CutbackWidget/CutbackWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = L3CTVRMA24;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = "CutbackWidget-Info.plist";
@@ -801,7 +803,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shansan.cutback.Cutback.CutbackWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = auto;

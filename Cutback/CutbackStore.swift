@@ -26,6 +26,8 @@ final class CutbackStore: ObservableObject {
     private var pendingEnvelope: CutbackSyncEnvelope?
     private var suppressPersistence = false
     private var iCloudObserver: NSObjectProtocol?
+    private var defaultsObserver: NSObjectProtocol?
+    private var isDarwinObserverRegistered = false
     private let persistenceMode: PersistenceMode
 
     init() {
@@ -82,6 +84,10 @@ final class CutbackStore: ObservableObject {
         if let iCloudObserver {
             NotificationCenter.default.removeObserver(iCloudObserver)
         }
+        if let defaultsObserver {
+            NotificationCenter.default.removeObserver(defaultsObserver)
+        }
+        unregisterAppGroupUpdateObserver()
     }
 
     var hasCompletedOnboarding: Bool { state.hasCompletedOnboarding }
@@ -123,14 +129,20 @@ final class CutbackStore: ObservableObject {
             let date = calendar.date(byAdding: .day, value: dayOffset - 6, to: startOfToday) ?? startOfToday
 
             if calendar.isDate(date, inSameDayAs: startOfToday) {
-                return DayRecord(date: date, coffee: state.todayCoffee, cigarettes: state.todayCigarettes)
+                return DayRecord(
+                    date: date,
+                    coffee: state.todayCoffee,
+                    cigarettes: state.todayCigarettes,
+                    breathingResets: state.todayBreathingResets
+                )
             }
 
             let archived = archiveByDate[calendar.startOfDay(for: date)]
             return DayRecord(
                 date: date,
                 coffee: archived?.coffee ?? 0,
-                cigarettes: archived?.cigarettes ?? 0
+                cigarettes: archived?.cigarettes ?? 0,
+                breathingResets: archived?.breathingResets ?? 0
             )
         }
     }
@@ -162,6 +174,23 @@ final class CutbackStore: ObservableObject {
         state.userName = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Guest" : name
     }
 
+    func updateMindfulDuration(for habit: HabitKind, duration: Int) {
+        switch habit {
+        case .cigarettes:
+            state.cigaretteBreatheDuration = duration
+        case .coffee:
+            state.coffeeSipDuration = duration
+        }
+    }
+
+    func logMindfulMoment(for habit: HabitKind) {
+        refreshForToday()
+
+        if habit == .cigarettes {
+            state.todayBreathingResets += 1
+        }
+    }
+
     func updateSettings(
         name: String,
         trackCigarettes: Bool,
@@ -186,6 +215,7 @@ final class CutbackStore: ObservableObject {
 
     private func configureExternalSync() {
         guard persistenceMode == .persistent else { return }
+        let defaults = CutbackShared.sharedDefaults
 
         watchSyncHelper.onEnvelopeReceived = { [weak self] envelope in
             self?.applyIncomingEnvelopeIfNeeded(envelope)
@@ -208,9 +238,27 @@ final class CutbackStore: ObservableObject {
             self.applyIncomingEnvelopeIfNeeded(Self.loadCloudEnvelope(from: self.cloudStore))
         }
 
+        defaultsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification,
+            object: defaults,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            self.applyIncomingEnvelopeIfNeeded(Self.loadLocalEnvelope(from: defaults))
+        }
+
+        registerAppGroupUpdateObserver()
+
         cloudStore.synchronize()
         applyIncomingEnvelopeIfNeeded(Self.loadCloudEnvelope(from: cloudStore))
         applyIncomingEnvelopeIfNeeded(watchSyncHelper.checkForNewerEnvelope(after: currentEnvelope.revision))
+    }
+
+    func refreshFromSharedStore() {
+        guard persistenceMode == .persistent else { return }
+        let defaults = CutbackShared.sharedDefaults
+        applyIncomingEnvelopeIfNeeded(Self.loadLocalEnvelope(from: defaults))
+        applyIncomingEnvelopeIfNeeded(Self.loadCloudEnvelope(from: cloudStore))
     }
 
     private func applyIncomingEnvelopeIfNeeded(_ envelope: CutbackSyncEnvelope?) {
@@ -238,7 +286,8 @@ final class CutbackStore: ObservableObject {
         let archivedToday = ArchivedDay(
             date: storedDay,
             coffee: state.todayCoffee,
-            cigarettes: state.todayCigarettes
+            cigarettes: state.todayCigarettes,
+            breathingResets: state.todayBreathingResets
         )
 
         var archive = state.archivedDays
@@ -248,7 +297,7 @@ final class CutbackStore: ObservableObject {
         if let daysBetween = calendar.dateComponents([.day], from: storedDay, to: currentDay).day, daysBetween > 1 {
             for missingOffset in 1..<daysBetween {
                 if let missingDate = calendar.date(byAdding: .day, value: missingOffset, to: storedDay) {
-                    archive.append(ArchivedDay(date: missingDate, coffee: 0, cigarettes: 0))
+                    archive.append(ArchivedDay(date: missingDate, coffee: 0, cigarettes: 0, breathingResets: 0))
                 }
             }
         }
@@ -261,6 +310,7 @@ final class CutbackStore: ObservableObject {
         state.archivedDays = archive
         state.todayCoffee = 0
         state.todayCigarettes = 0
+        state.todayBreathingResets = 0
         state.lastEntryDate = currentDay
     }
 
@@ -362,11 +412,69 @@ final class CutbackStore: ObservableObject {
         try? JSONDecoder().decode(PersistedState.self, from: envelope.stateData)
     }
 
+    private func registerAppGroupUpdateObserver() {
+        guard !isDarwinObserverRegistered else { return }
+
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        let observer = UnsafeRawPointer(Unmanaged.passUnretained(self).toOpaque())
+        let name = CutbackShared.appGroupUpdateNotification as CFString
+
+        CFNotificationCenterAddObserver(
+            center,
+            observer,
+            { _, observer, _, _, _ in
+                guard let observer else { return }
+                let store = Unmanaged<CutbackStore>.fromOpaque(observer).takeUnretainedValue()
+                DispatchQueue.main.async {
+                    store.refreshFromSharedStore()
+                }
+            },
+            name,
+            nil,
+            .deliverImmediately
+        )
+
+        isDarwinObserverRegistered = true
+    }
+
+    private func unregisterAppGroupUpdateObserver() {
+        guard isDarwinObserverRegistered else { return }
+
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        let observer = UnsafeRawPointer(Unmanaged.passUnretained(self).toOpaque())
+        let name = CutbackShared.appGroupUpdateNotification as CFString
+
+        CFNotificationCenterRemoveObserver(
+            center,
+            observer,
+            CFNotificationName(name),
+            nil
+        )
+
+        isDarwinObserverRegistered = false
+    }
+
 #if DEBUG
     private static func debugLaunchStateIfNeeded() -> PersistedState? {
         let arguments = ProcessInfo.processInfo.arguments
-        guard arguments.contains("-cutback-debug-sample-data") else { return nil }
-        return .debugSampleState
+        if arguments.contains("-cutback-disable-simulator-debug-data") {
+            return nil
+        }
+
+        if arguments.contains("-cutback-debug-sample-data") {
+            return .debugSampleState
+        }
+
+#if targetEnvironment(simulator)
+        switch UIDevice.current.userInterfaceIdiom {
+        case .phone, .pad:
+            return .debugSampleState
+        default:
+            return nil
+        }
+#else
+        return nil
+#endif
     }
 #endif
 }
@@ -380,6 +488,7 @@ struct PersistedState: Codable {
     var coffeeGoal: Int
     var todayCigarettes: Int
     var todayCoffee: Int
+    var todayBreathingResets: Int
     var lifetimeCigarettes: Int
     var lifetimeCoffee: Int
     var trackingStartedAt: Date
@@ -400,6 +509,7 @@ struct PersistedState: Codable {
         coffeeGoal = try container.decode(Int.self, forKey: .coffeeGoal)
         todayCigarettes = try container.decode(Int.self, forKey: .todayCigarettes)
         todayCoffee = try container.decode(Int.self, forKey: .todayCoffee)
+        todayBreathingResets = try container.decodeIfPresent(Int.self, forKey: .todayBreathingResets) ?? 0
         lifetimeCigarettes = try container.decodeIfPresent(Int.self, forKey: .lifetimeCigarettes) ?? todayCigarettes
         lifetimeCoffee = try container.decodeIfPresent(Int.self, forKey: .lifetimeCoffee) ?? todayCoffee
         trackingStartedAt = try container.decode(Date.self, forKey: .trackingStartedAt)
@@ -420,6 +530,7 @@ struct PersistedState: Codable {
         coffeeGoal: Int,
         todayCigarettes: Int,
         todayCoffee: Int,
+        todayBreathingResets: Int = 0,
         lifetimeCigarettes: Int,
         lifetimeCoffee: Int,
         trackingStartedAt: Date,
@@ -438,6 +549,7 @@ struct PersistedState: Codable {
         self.coffeeGoal = coffeeGoal
         self.todayCigarettes = todayCigarettes
         self.todayCoffee = todayCoffee
+        self.todayBreathingResets = todayBreathingResets
         self.lifetimeCigarettes = lifetimeCigarettes
         self.lifetimeCoffee = lifetimeCoffee
         self.trackingStartedAt = trackingStartedAt
@@ -460,6 +572,7 @@ struct PersistedState: Codable {
             coffeeGoal: 3,
             todayCigarettes: 0,
             todayCoffee: 0,
+            todayBreathingResets: 0,
             lifetimeCigarettes: 0,
             lifetimeCoffee: 0,
             trackingStartedAt: today,
@@ -476,18 +589,18 @@ struct PersistedState: Codable {
     static var debugSampleState: PersistedState {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
-        let archivedOffsetsAndValues: [(Int, Int, Int)] = [
-            (-6, 2, 4),
-            (-5, 1, 3),
-            (-4, 3, 2),
-            (-3, 0, 2),
-            (-2, 2, 1),
-            (-1, 1, 1)
+        let archivedOffsetsAndValues: [(Int, Int, Int, Int)] = [
+            (-6, 2, 4, 1),
+            (-5, 1, 3, 0),
+            (-4, 3, 2, 1),
+            (-3, 0, 2, 1),
+            (-2, 2, 1, 0),
+            (-1, 1, 1, 1)
         ]
 
-        let archivedDays = archivedOffsetsAndValues.compactMap { offset, coffee, cigarettes -> ArchivedDay? in
+        let archivedDays = archivedOffsetsAndValues.compactMap { offset, coffee, cigarettes, breathingResets -> ArchivedDay? in
             guard let date = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
-            return ArchivedDay(date: date, coffee: coffee, cigarettes: cigarettes)
+            return ArchivedDay(date: date, coffee: coffee, cigarettes: cigarettes, breathingResets: breathingResets)
         }
 
         return PersistedState(
@@ -499,6 +612,7 @@ struct PersistedState: Codable {
             coffeeGoal: 3,
             todayCigarettes: 1,
             todayCoffee: 2,
+            todayBreathingResets: 1,
             lifetimeCigarettes: 87,
             lifetimeCoffee: 142,
             trackingStartedAt: calendar.date(byAdding: .day, value: -32, to: today) ?? today,
@@ -517,6 +631,22 @@ struct ArchivedDay: Codable {
     let date: Date
     let coffee: Int
     let cigarettes: Int
+    let breathingResets: Int
+
+    init(date: Date, coffee: Int, cigarettes: Int, breathingResets: Int = 0) {
+        self.date = date
+        self.coffee = coffee
+        self.cigarettes = cigarettes
+        self.breathingResets = breathingResets
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        date = try container.decode(Date.self, forKey: .date)
+        coffee = try container.decode(Int.self, forKey: .coffee)
+        cigarettes = try container.decode(Int.self, forKey: .cigarettes)
+        breathingResets = try container.decodeIfPresent(Int.self, forKey: .breathingResets) ?? 0
+    }
 }
 
 #if canImport(WatchConnectivity)
