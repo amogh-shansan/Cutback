@@ -379,11 +379,7 @@ struct PremiumInsightsWidgetProvider: TimelineProvider {
             return .lockedPreview
         }
 
-        if
-            let envelopeData = defaults.data(forKey: WidgetShared.syncEnvelopeKey),
-            let envelope = try? JSONDecoder().decode(WidgetSyncEnvelope.self, from: envelopeData),
-            let state = try? JSONDecoder().decode(PersistedWidgetState.self, from: envelope.stateData)
-        {
+        if let state = loadPersistedWidgetState(defaults: defaults) {
             return premiumInsightsSnapshot(from: state, isPremium: true)
         }
 
@@ -901,11 +897,7 @@ struct PremiumMomentumWidgetProvider: TimelineProvider {
             return .lockedPreview
         }
 
-        if
-            let envelopeData = defaults.data(forKey: WidgetShared.syncEnvelopeKey),
-            let envelope = try? JSONDecoder().decode(WidgetSyncEnvelope.self, from: envelopeData),
-            let state = try? JSONDecoder().decode(PersistedWidgetState.self, from: envelope.stateData)
-        {
+        if let state = loadPersistedWidgetState(defaults: defaults) {
             return premiumMomentumSnapshot(from: state)
         }
 
@@ -2079,6 +2071,25 @@ private func premiumInsightsSnapshot(from state: PersistedWidgetState, isPremium
         bestStreak: bestStreak(in: state, calendar: calendar),
         averageActiveDays: averageMonthlyActiveDays(in: state, calendar: calendar)
     )
+}
+
+private func loadPersistedWidgetState(defaults: UserDefaults) -> PersistedWidgetState? {
+    if
+        let envelopeData = defaults.data(forKey: WidgetShared.syncEnvelopeKey),
+        let envelope = try? JSONDecoder().decode(WidgetSyncEnvelope.self, from: envelopeData),
+        let state = try? JSONDecoder().decode(PersistedWidgetState.self, from: envelope.stateData)
+    {
+        return state
+    }
+
+    if
+        let persistedData = defaults.data(forKey: WidgetShared.persistedStateKey),
+        let state = try? JSONDecoder().decode(PersistedWidgetState.self, from: persistedData)
+    {
+        return state
+    }
+
+    return nil
 }
 
 private func premiumMomentumSnapshot(from state: PersistedWidgetState) -> PremiumMomentumSnapshot {

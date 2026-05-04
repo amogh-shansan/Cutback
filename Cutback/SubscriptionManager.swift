@@ -135,6 +135,7 @@ final class SubscriptionManager: ObservableObject {
     private func syncPremiumWidgetAccess(_ isPremium: Bool) {
         let defaults = CutbackShared.sharedDefaults
         defaults.set(isPremium, forKey: CutbackShared.widgetPremiumAccessKey)
+        defaults.synchronize()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
