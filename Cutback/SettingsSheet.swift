@@ -1,7 +1,17 @@
 import SwiftUI
+import RevenueCat
+import RevenueCatUI
+
+enum SettingsSection: Hashable {
+    case costTracking
+}
 
 struct SettingsSheet: View {
     @ObservedObject var store: CutbackStore
+    let initialSection: SettingsSection?
+    @EnvironmentObject private var subscriptionManager: SubscriptionManager
+    @EnvironmentObject private var remindersManager: RemindersManager
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @Environment(\.dismiss) private var dismiss
 
@@ -13,105 +23,392 @@ struct SettingsSheet: View {
     @State private var cigaretteBreatheDuration = 60
     @State private var coffeeSipDuration = 20
     @State private var hasLoadedState = false
+    @State private var presentedPaywallOffering: Offering?
+    @State private var paywallErrorMessage: String?
+    @State private var showTaperSetup = false
+    @State private var taperHabit: HabitKind = .cigarettes
+    @State private var remindersEnabled = false
+    @State private var reminderDate = Date()
+    @State private var reminderTimes: [ReminderTime] = []
+    @State private var cigarettePrice = ""
+    @State private var coffeePrice = ""
+    @State private var currencyCode = Locale.current.currency?.identifier ?? "USD"
+    @State private var hasScrolledToInitialSection = false
 
     var body: some View {
         NavigationStack {
-            ScrollView(showsIndicators: false) {
-                ReadableContent(maxWidth: 760) {
-                    VStack(spacing: 18) {
-                        SurfaceCard {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Text("Profile")
-                                    .font(.system(size: 20, weight: .bold))
+            ScrollViewReader { proxy in
+                ScrollView(showsIndicators: false) {
+                    ReadableContent(maxWidth: 760) {
+                        VStack(spacing: 18) {
+                            if horizontalSizeClass == .regular {
+                                HStack(alignment: .top, spacing: 18) {
+                                    profileCard
+                                    trackingCard
+                                }
 
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("Name")
-                                        .font(.system(size: 14, weight: .bold))
-                                        .foregroundStyle(.secondary)
-                                    TextField("Enter your name", text: $name)
-                                        .textFieldStyle(.plain)
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 14)
-                                        .background(Color.gray.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                if trackCigarettes && trackCoffee {
+                                    HStack(alignment: .top, spacing: 18) {
+                                        cigaretteGoalCard
+                                        coffeeGoalCard
+                                    }
+                                } else {
+                                    if trackCigarettes {
+                                        cigaretteGoalCard
+                                    }
+
+                                    if trackCoffee {
+                                        coffeeGoalCard
+                                    }
+                                }
+                            } else {
+                                profileCard
+                                trackingCard
+
+                                if trackCigarettes {
+                                    cigaretteGoalCard
+                                }
+
+                                if trackCoffee {
+                                    coffeeGoalCard
+                                }
+                            }
+
+                            SurfaceCard {
+                                VStack(alignment: .leading, spacing: 16) {
+                                    HStack {
+                                        Text("Cost Tracking")
+                                            .font(.system(size: 20, weight: .bold))
+                                        Spacer()
+                                        if !subscriptionManager.isPremium {
+                                            PremiumBadge()
+                                        }
+                                    }
+
+                                    if subscriptionManager.isPremium {
+                                        Text("Track how much you spend on each habit.")
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundStyle(.secondary)
+
+                                        HStack(spacing: 12) {
+                                            Text("Currency")
+                                                .font(.system(size: 15, weight: .semibold))
+                                            Spacer()
+                                            Picker("Currency", selection: $currencyCode) {
+                                                ForEach(commonCurrencies, id: \.code) { currency in
+                                                    Text("\(currency.symbol) \(currency.code)")
+                                                        .tag(currency.code)
+                                                }
+                                            }
+                                            .pickerStyle(.menu)
+                                            .tint(.primary)
+                                        }
+
+                                        if trackCigarettes {
+                                            priceField(
+                                                label: "Price per cigarette",
+                                                value: $cigarettePrice,
+                                                accent: Color(hex: "EF5350")
+                                            )
+                                        }
+
+                                        if trackCoffee {
+                                            priceField(
+                                                label: "Price per coffee",
+                                                value: $coffeePrice,
+                                                accent: Color(hex: "A0603A")
+                                            )
+                                        }
+                                    } else {
+                                        Text("See how much you spend weekly and in total on cigarettes and coffee.")
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundStyle(.secondary)
+
+                                        Button {
+                                            presentPaywall()
+                                        } label: {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "crown.fill")
+                                                    .font(.system(size: 12, weight: .bold))
+                                                Text("Upgrade to unlock")
+                                                    .font(.system(size: 14, weight: .bold))
+                                            }
+                                            .foregroundStyle(Color(hex: "A77A53"))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                            .id(SettingsSection.costTracking)
+
+                            SurfaceCard {
+                                VStack(alignment: .leading, spacing: 16) {
+                                    HStack {
+                                        Text("Reminders")
+                                            .font(.system(size: 20, weight: .bold))
+                                        Spacer()
+                                        if !subscriptionManager.isPremium {
+                                            PremiumBadge()
+                                        }
+                                    }
+
+                                    if subscriptionManager.isPremium {
+                                        Toggle("Daily reminders", isOn: $remindersEnabled)
+                                            .font(.system(size: 16, weight: .semibold))
+                                            .onChange(of: remindersEnabled) {
+                                                if remindersEnabled {
+                                                    Task {
+                                                        let granted = await remindersManager.requestAuthorization()
+                                                        if !granted { remindersEnabled = false }
+                                                    }
+                                                }
+                                            }
+
+                                        if remindersEnabled {
+                                            ForEach(Array(reminderTimes.enumerated()), id: \.element.id) { index, time in
+                                                HStack {
+                                                    Image(systemName: "bell.fill")
+                                                        .font(.system(size: 14, weight: .semibold))
+                                                        .foregroundStyle(.secondary)
+                                                    Text(time.displayString)
+                                                        .font(.system(size: 16, weight: .semibold))
+                                                    Spacer()
+                                                    Button {
+                                                        reminderTimes.remove(at: index)
+                                                    } label: {
+                                                        Image(systemName: "xmark.circle.fill")
+                                                            .font(.system(size: 18))
+                                                            .foregroundStyle(.secondary)
+                                                    }
+                                                    .buttonStyle(.plain)
+                                                }
+                                                .padding(.vertical, 4)
+                                            }
+
+                                            DatePicker("Add time", selection: $reminderDate, displayedComponents: .hourAndMinute)
+                                                .font(.system(size: 15, weight: .semibold))
+
+                                            Button {
+                                                let components = Calendar.current.dateComponents([.hour, .minute], from: reminderDate)
+                                                let newTime = ReminderTime(
+                                                    hour: components.hour ?? 9,
+                                                    minute: components.minute ?? 0
+                                                )
+                                                reminderTimes.append(newTime)
+                                            } label: {
+                                                HStack(spacing: 6) {
+                                                    Image(systemName: "plus.circle.fill")
+                                                    Text("Add Reminder")
+                                                }
+                                                .font(.system(size: 14, weight: .bold))
+                                                .foregroundStyle(Color.cbBrandPurple)
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    } else {
+                                        Text("Get daily check-in notifications to stay on track.")
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundStyle(.secondary)
+
+                                        Button {
+                                            presentPaywall()
+                                        } label: {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "crown.fill")
+                                                    .font(.system(size: 12, weight: .bold))
+                                                Text("Upgrade to unlock")
+                                                    .font(.system(size: 14, weight: .bold))
+                                            }
+                                            .foregroundStyle(Color(hex: "A77A53"))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
+
+                            SurfaceCard {
+                                VStack(alignment: .leading, spacing: 16) {
+                                    HStack {
+                                        Text("Taper Plans")
+                                            .font(.system(size: 20, weight: .bold))
+                                        Spacer()
+                                        if !subscriptionManager.isPremium {
+                                            PremiumBadge()
+                                        }
+                                    }
+
+                                    if subscriptionManager.isPremium {
+                                        Text("Gradually reduce your daily goals over time.")
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundStyle(.secondary)
+
+                                        if trackCigarettes {
+                                            taperPlanRow(
+                                                habit: .cigarettes,
+                                                plan: store.cigaretteTaperPlan,
+                                                currentGoal: cigaretteGoal
+                                            )
+                                        }
+
+                                        if trackCoffee {
+                                            taperPlanRow(
+                                                habit: .coffee,
+                                                plan: store.coffeeTaperPlan,
+                                                currentGoal: coffeeGoal
+                                            )
+                                        }
+                                    } else {
+                                        Text("Set gradual reduction goals — taper from 5 cigarettes to 3 over 4 weeks.")
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundStyle(.secondary)
+
+                                        Button {
+                                            presentPaywall()
+                                        } label: {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "crown.fill")
+                                                    .font(.system(size: 12, weight: .bold))
+                                                Text("Upgrade to unlock")
+                                                    .font(.system(size: 14, weight: .bold))
+                                            }
+                                            .foregroundStyle(Color(hex: "A77A53"))
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
                                 }
                             }
                         }
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 20)
+                    }
+                }
+                .background(AppBackground().ignoresSafeArea())
+                .navigationTitle("Settings")
+                .navigationBarTitleDisplayMode(.inline)
+                .sheet(isPresented: $showTaperSetup) {
+                    TaperPlanSetupSheet(habit: taperHabit, currentGoal: taperHabit == .cigarettes ? cigaretteGoal : coffeeGoal) { plan in
+                        switch taperHabit {
+                        case .cigarettes: store.setCigaretteTaperPlan(plan)
+                        case .coffee: store.setCoffeeTaperPlan(plan)
+                        }
+                    }
+                }
+                .presentPaywall(
+                    offering: $presentedPaywallOffering,
+                    purchaseCompleted: { customerInfo in
+                        subscriptionManager.handlePaywallCustomerInfo(customerInfo)
+                    },
+                    restoreCompleted: { customerInfo in
+                        subscriptionManager.handlePaywallCustomerInfo(customerInfo)
+                    },
+                    purchaseFailure: { error in
+                        subscriptionManager.setLastError(error.localizedDescription)
+                        paywallErrorMessage = error.localizedDescription
+                    },
+                    restoreFailure: { error in
+                        subscriptionManager.setLastError(error.localizedDescription)
+                        paywallErrorMessage = error.localizedDescription
+                    },
+                    onDismiss: {
+                        presentedPaywallOffering = nil
+                    }
+                )
+                .alert("Paywall Unavailable", isPresented: .init(
+                    get: { paywallErrorMessage != nil },
+                    set: { if !$0 { paywallErrorMessage = nil } }
+                )) {
+                    Button("OK") { paywallErrorMessage = nil }
+                } message: {
+                    Text(paywallErrorMessage ?? "")
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Close") {
+                            dismiss()
+                        }
+                    }
 
-                        SurfaceCard {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Text("Tracking")
-                                    .font(.system(size: 20, weight: .bold))
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Save") {
+                            store.updateSettings(
+                                name: name,
+                                trackCigarettes: trackCigarettes,
+                                trackCoffee: trackCoffee,
+                                cigaretteGoal: cigaretteGoal,
+                                coffeeGoal: coffeeGoal,
+                                cigaretteMindfulness: store.cigaretteMindfulness,
+                                coffeeMindfulness: store.coffeeMindfulness,
+                                cigaretteBreatheDuration: store.cigaretteBreatheDuration,
+                                coffeeSipDuration: store.coffeeSipDuration
+                            )
+                            store.updatePricing(
+                                cigarettePrice: Double(cigarettePrice) ?? 0,
+                                coffeePrice: Double(coffeePrice) ?? 0,
+                                currencyCode: currencyCode
+                            )
+                            store.setRemindersEnabled(remindersEnabled)
+                            store.setReminderTimes(reminderTimes)
 
-                                Toggle("Track cigarettes", isOn: cigaretteBinding)
-                                    .font(.system(size: 16, weight: .semibold))
-                                Toggle("Track coffee", isOn: coffeeBinding)
-                                    .font(.system(size: 16, weight: .semibold))
+                            if remindersEnabled {
+                                Task {
+                                    await remindersManager.scheduleReminders(
+                                        times: reminderTimes,
+                                        trackCigarettes: trackCigarettes,
+                                        trackCoffee: trackCoffee
+                                    )
+                                }
+                            } else {
+                                remindersManager.cancelAllReminders()
                             }
-                        }
 
-                        if trackCigarettes {
-                            GoalEditorCard(
-                                title: "Cigarettes per day",
-                                subtitle: "Adjust your daily limit",
-                                habit: .cigarettes,
-                                value: $cigaretteGoal,
-                                accent: Color(hex: "EF5350"),
-                                range: 1...20
-                            )
+                            dismiss()
                         }
-
-                        if trackCoffee {
-                            GoalEditorCard(
-                                title: "Coffee cups per day",
-                                subtitle: "Adjust your daily limit",
-                                habit: .coffee,
-                                value: $coffeeGoal,
-                                accent: Color(hex: "A0603A"),
-                                range: 1...10
-                            )
-                        }
-
+                        .fontWeight(.bold)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 20)
+                }
+                .onAppear {
+                    guard !hasLoadedState else { return }
+                    name = store.userName
+                    trackCigarettes = store.trackCigarettes
+                    trackCoffee = store.trackCoffee
+                    cigaretteGoal = store.cigaretteGoal
+                    coffeeGoal = store.coffeeGoal
+                    remindersEnabled = store.remindersEnabled
+                    reminderTimes = store.reminderTimes
+                    cigarettePrice = store.cigarettePrice > 0 ? String(format: "%g", store.cigarettePrice) : ""
+                    coffeePrice = store.coffeePrice > 0 ? String(format: "%g", store.coffeePrice) : ""
+                    currencyCode = store.currencyCode
+                    hasLoadedState = true
+                }
+                .onAppear {
+                    scrollToInitialSectionIfNeeded(using: proxy)
+                }
+                .onChange(of: hasLoadedState) {
+                    scrollToInitialSectionIfNeeded(using: proxy)
                 }
             }
-            .background(AppBackground().ignoresSafeArea())
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Close") {
-                        dismiss()
-                    }
-                }
+        }
+    }
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save") {
-                        store.updateSettings(
-                            name: name,
-                            trackCigarettes: trackCigarettes,
-                            trackCoffee: trackCoffee,
-                            cigaretteGoal: cigaretteGoal,
-                            coffeeGoal: coffeeGoal,
-                            cigaretteMindfulness: store.cigaretteMindfulness,
-                            coffeeMindfulness: store.coffeeMindfulness,
-                            cigaretteBreatheDuration: store.cigaretteBreatheDuration,
-                            coffeeSipDuration: store.coffeeSipDuration
-                        )
-                        dismiss()
-                    }
-                    .fontWeight(.bold)
-                }
+    private func presentPaywall() {
+        Task { @MainActor in
+            await subscriptionManager.refreshOfferings()
+
+            if let offering = subscriptionManager.currentOffering {
+                presentedPaywallOffering = offering
+            } else {
+                paywallErrorMessage = subscriptionManager.lastError ?? "No current offering is available."
             }
-            .onAppear {
-                guard !hasLoadedState else { return }
-                name = store.userName
-                trackCigarettes = store.trackCigarettes
-                trackCoffee = store.trackCoffee
-                cigaretteGoal = store.cigaretteGoal
-                coffeeGoal = store.coffeeGoal
-                hasLoadedState = true
+        }
+    }
+
+    private func scrollToInitialSectionIfNeeded(using proxy: ScrollViewProxy) {
+        guard hasLoadedState, !hasScrolledToInitialSection, let initialSection else { return }
+
+        hasScrolledToInitialSection = true
+        DispatchQueue.main.async {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                proxy.scrollTo(initialSection, anchor: .center)
             }
         }
     }
@@ -136,6 +433,278 @@ struct SettingsSheet: View {
         )
     }
 
+    private func priceField(label: String, value: Binding<String>, accent: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 10) {
+                Text(currencySymbol)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(accent)
+                    .frame(width: 28)
+
+                TextField("0", text: value)
+                    .keyboardType(.decimalPad)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 18, weight: .semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(Color.gray.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+        }
+    }
+
+    private var currencySymbol: String {
+        let locale = Locale(identifier: Locale.identifier(fromComponents: [NSLocale.Key.currencyCode.rawValue: currencyCode]))
+        return locale.currencySymbol ?? currencyCode
+    }
+
+    private var commonCurrencies: [(code: String, symbol: String)] {
+        let codes = ["USD", "EUR", "GBP", "INR", "JPY", "CAD", "AUD", "CNY", "KRW", "BRL", "MXN", "SGD", "AED", "CHF", "SEK", "NOK", "DKK", "NZD", "ZAR", "THB"]
+        return codes.map { code in
+            let locale = Locale(identifier: Locale.identifier(fromComponents: [NSLocale.Key.currencyCode.rawValue: code]))
+            return (code: code, symbol: locale.currencySymbol ?? code)
+        }
+    }
+
+    private func taperPlanRow(habit: HabitKind, plan: TaperPlanConfig?, currentGoal: Int) -> some View {
+        let habitName = habit == .cigarettes ? "Cigarettes" : "Coffee"
+
+        return VStack(alignment: .leading, spacing: 8) {
+            if let plan, plan.isActive {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(habitName) taper active")
+                            .font(.system(size: 15, weight: .bold))
+                        Text("\(plan.startGoal) → \(plan.targetGoal) over \(plan.durationWeeks) weeks")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(.secondary)
+                        Text("This week: \(plan.goalForDate())/day")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Color(hex: "4CAF50"))
+                    }
+
+                    Spacer()
+
+                    Button {
+                        switch habit {
+                        case .cigarettes: store.setCigaretteTaperPlan(nil)
+                        case .coffee: store.setCoffeeTaperPlan(nil)
+                        }
+                    } label: {
+                        Text("Stop")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Color(hex: "EF5350"))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Color(hex: "EF5350").opacity(0.1), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                Button {
+                    taperHabit = habit
+                    showTaperSetup = true
+                } label: {
+                    HStack(spacing: 10) {
+                        HabitIcon(kind: habit, foreground: .secondary, size: 18)
+                        Text("Set up \(habitName.lowercased()) taper")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 20))
+                            .foregroundStyle(Color.cbBrandPurple)
+                    }
+                    .padding(.vertical, 4)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var profileCard: some View {
+        SurfaceCard {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Profile")
+                    .font(.system(size: 20, weight: .bold))
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Name")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.secondary)
+                    TextField("Enter your name", text: $name)
+                        .textFieldStyle(.plain)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .background(Color.gray.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+            }
+        }
+    }
+
+    private var trackingCard: some View {
+        SurfaceCard {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Tracking")
+                    .font(.system(size: 20, weight: .bold))
+
+                Toggle("Track cigarettes", isOn: cigaretteBinding)
+                    .font(.system(size: 16, weight: .semibold))
+                Toggle("Track coffee", isOn: coffeeBinding)
+                    .font(.system(size: 16, weight: .semibold))
+            }
+        }
+    }
+
+    private var cigaretteGoalCard: some View {
+        GoalEditorCard(
+            title: "Cigarettes per day",
+            subtitle: "Adjust your daily limit",
+            habit: .cigarettes,
+            value: $cigaretteGoal,
+            accent: Color(hex: "EF5350"),
+            range: 1...20
+        )
+    }
+
+    private var coffeeGoalCard: some View {
+        GoalEditorCard(
+            title: "Coffee cups per day",
+            subtitle: "Adjust your daily limit",
+            habit: .coffee,
+            value: $coffeeGoal,
+            accent: Color(hex: "A0603A"),
+            range: 1...10
+        )
+    }
+}
+
+struct TaperPlanSetupSheet: View {
+    let habit: HabitKind
+    let currentGoal: Int
+    let onSave: (TaperPlanConfig) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var targetGoal: Int = 1
+    @State private var durationWeeks: Int = 4
+
+    var body: some View {
+        NavigationStack {
+            ScrollView(showsIndicators: false) {
+                ReadableContent(maxWidth: 760) {
+                    VStack(spacing: 24) {
+                        VStack(spacing: 8) {
+                            Text("Set Up Taper Plan")
+                                .font(.system(size: 28, weight: .bold))
+                            Text("Gradually reduce your \(habit == .cigarettes ? "cigarette" : "coffee") intake")
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.top, 8)
+
+                        SurfaceCard {
+                            VStack(alignment: .leading, spacing: 16) {
+                                Text("Current goal: \(currentGoal) per day")
+                                    .font(.system(size: 16, weight: .bold))
+
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Target goal")
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundStyle(.secondary)
+
+                                    HStack {
+                                        Text("\(targetGoal)")
+                                            .font(.system(size: 36, weight: .black))
+                                            .foregroundStyle(habit == .cigarettes ? Color(hex: "EF5350") : Color(hex: "A0603A"))
+
+                                        Text("per day")
+                                            .font(.system(size: 16, weight: .semibold))
+                                            .foregroundStyle(.secondary)
+
+                                        Spacer()
+
+                                        Stepper("", value: $targetGoal, in: 0...max(currentGoal - 1, 1))
+                                            .labelsHidden()
+                                    }
+                                }
+
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Duration")
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundStyle(.secondary)
+
+                                    Picker("Weeks", selection: $durationWeeks) {
+                                        ForEach([2, 3, 4, 6, 8], id: \.self) { weeks in
+                                            Text("\(weeks) weeks").tag(weeks)
+                                        }
+                                    }
+                                    .pickerStyle(.segmented)
+                                }
+
+                                Divider()
+
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Your plan")
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundStyle(.secondary)
+
+                                    let plan = TaperPlanConfig(
+                                        habit: habit,
+                                        startGoal: currentGoal,
+                                        targetGoal: targetGoal,
+                                        startDate: Date(),
+                                        durationWeeks: durationWeeks
+                                    )
+
+                                    ForEach(0..<durationWeeks, id: \.self) { week in
+                                        let weekDate = Calendar.current.date(byAdding: .weekOfYear, value: week, to: Date()) ?? Date()
+                                        let weekGoal = plan.goalForDate(weekDate)
+                                        HStack {
+                                            Text("Week \(week + 1)")
+                                                .font(.system(size: 14, weight: .semibold))
+                                            Spacer()
+                                            Text("\(weekGoal)/day")
+                                                .font(.system(size: 14, weight: .bold))
+                                                .foregroundStyle(habit == .cigarettes ? Color(hex: "EF5350") : Color(hex: "A0603A"))
+                                        }
+                                        .padding(.vertical, 4)
+                                    }
+                                }
+                            }
+                        }
+
+                        PrimaryButton(title: "Start Taper Plan", systemImage: "chart.line.downtrend.xyaxis") {
+                            let plan = TaperPlanConfig(
+                                habit: habit,
+                                startGoal: currentGoal,
+                                targetGoal: targetGoal,
+                                startDate: Date(),
+                                durationWeeks: durationWeeks
+                            )
+                            onSave(plan)
+                            dismiss()
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 20)
+                }
+            }
+            .background(AppBackground().ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+            .onAppear {
+                targetGoal = max(currentGoal - 2, 0)
+            }
+        }
+    }
 }
 
 struct AboutSheet: View {

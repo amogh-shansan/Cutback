@@ -88,6 +88,112 @@ func cigaretteGradient(for count: Int, goal: Int) -> [Color] {
     }
 }
 
+// MARK: - Premium Feature Models
+
+enum LogTrigger: String, Codable, CaseIterable, Identifiable {
+    case stress = "Stress"
+    case social = "Social"
+    case afterMeal = "After meal"
+    case work = "Work"
+    case boredom = "Boredom"
+    case morning = "Morning routine"
+    case craving = "Craving"
+    case habit = "Habit"
+    case celebration = "Celebration"
+    case anxiety = "Anxiety"
+
+    var id: String { rawValue }
+
+    var icon: String {
+        switch self {
+        case .stress: return "bolt.heart"
+        case .social: return "person.2"
+        case .afterMeal: return "fork.knife"
+        case .work: return "briefcase"
+        case .boredom: return "clock"
+        case .morning: return "sunrise"
+        case .craving: return "flame"
+        case .habit: return "arrow.clockwise"
+        case .celebration: return "party.popper"
+        case .anxiety: return "brain.head.profile"
+        }
+    }
+}
+
+struct HabitLogEntry: Codable, Identifiable {
+    let id: UUID
+    let date: Date
+    let habit: HabitKind
+    let triggers: [LogTrigger]
+
+    init(date: Date = Date(), habit: HabitKind, triggers: [LogTrigger]) {
+        self.id = UUID()
+        self.date = date
+        self.habit = habit
+        self.triggers = triggers
+    }
+}
+
+struct TaperPlanConfig: Codable, Equatable {
+    let habit: HabitKind
+    let startGoal: Int
+    let targetGoal: Int
+    let startDate: Date
+    let durationWeeks: Int
+
+    var endDate: Date {
+        Calendar.current.date(byAdding: .weekOfYear, value: durationWeeks, to: startDate) ?? startDate
+    }
+
+    func goalForDate(_ date: Date = Date()) -> Int {
+        let calendar = Calendar.current
+        let weeksPassed = calendar.dateComponents([.weekOfYear], from: startDate, to: date).weekOfYear ?? 0
+        let clampedWeeks = min(max(weeksPassed, 0), durationWeeks)
+        let reduction = Double(startGoal - targetGoal) * (Double(clampedWeeks) / Double(max(durationWeeks, 1)))
+        return max(targetGoal, startGoal - Int(reduction.rounded()))
+    }
+
+    var isActive: Bool {
+        Date() < endDate
+    }
+
+    static func == (lhs: TaperPlanConfig, rhs: TaperPlanConfig) -> Bool {
+        lhs.habit == rhs.habit && lhs.startGoal == rhs.startGoal &&
+        lhs.targetGoal == rhs.targetGoal && lhs.startDate == rhs.startDate &&
+        lhs.durationWeeks == rhs.durationWeeks
+    }
+}
+
+struct ReminderTime: Codable, Identifiable, Equatable {
+    let id: UUID
+    let hour: Int
+    let minute: Int
+
+    init(hour: Int, minute: Int) {
+        self.id = UUID()
+        self.hour = hour
+        self.minute = minute
+    }
+
+    var displayString: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        var components = DateComponents()
+        components.hour = hour
+        components.minute = minute
+        let date = Calendar.current.date(from: components) ?? Date()
+        return formatter.string(from: date)
+    }
+}
+
+func formatCurrency(_ amount: Double, currencyCode: String) -> String {
+    let formatter = NumberFormatter()
+    formatter.numberStyle = .currency
+    formatter.currencyCode = currencyCode
+    formatter.maximumFractionDigits = amount.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
+    return formatter.string(from: NSNumber(value: amount)) ?? String(format: "%.0f", amount)
+}
+
 extension Color {
     static let cbBrandPurple = Color(hex: "3F6E6A")
     static let cbBrandPink = Color(hex: "79A67F")

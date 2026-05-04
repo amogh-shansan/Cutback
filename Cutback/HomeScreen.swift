@@ -2,6 +2,8 @@ import Charts
 import SwiftUI
 
 struct HomeScreen: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     let userName: String
     let todayCoffee: Int
     let todayCigarettes: Int
@@ -21,7 +23,17 @@ struct HomeScreen: View {
     let onUpdateCigaretteMindfulDuration: (Int) -> Void
     let onUpdateCoffeeMindfulDuration: (Int) -> Void
     let onOpenHistory: () -> Void
+    let onOpenMonthlyInsights: () -> Void
     let onOpenProfile: () -> Void
+    let onOpenPremiumUpgrade: () -> Void
+    let onOpenPremiumSettings: () -> Void
+    let onOpenPricingSettings: () -> Void
+    var isPremium: Bool = false
+    var cigaretteTaperGoal: Int? = nil
+    var coffeeTaperGoal: Int? = nil
+    var cigarettePrice: Double = 0
+    var coffeePrice: Double = 0
+    var currencyCode: String = "USD"
 
     @State private var showAwardPopup = false
     @State private var presentedAwardKey: String?
@@ -67,7 +79,11 @@ struct HomeScreen: View {
                         weekAverage: cigaretteAverage,
                         gradient: cigaretteGradient(for: todayCigarettes, goal: cigaretteGoal),
                         textColor: todayCigarettes > cigaretteGoal ? .white : .black,
-                        onAdd: onAddCigarette
+                        onAdd: onAddCigarette,
+                        unitPriceLabel: isPremium && cigarettePrice > 0 ? formatCurrency(cigarettePrice, currencyCode: currencyCode) : nil,
+                        weekSpendingLabel: isPremium && cigarettePrice > 0 ? formatCurrency(Double(weekCigaretteTotal) * cigarettePrice, currencyCode: currencyCode) : nil,
+                        averageSpendingLabel: isPremium && cigarettePrice > 0 ? formatCurrency(cigaretteAverage * cigarettePrice, currencyCode: currencyCode) : nil,
+                        totalSpendingLabel: isPremium && cigarettePrice > 0 ? formatCurrency(Double(lifetimeCigarettes) * cigarettePrice, currencyCode: currencyCode) : nil
                     )
                     .overlay(alignment: .bottom) {
                         Rectangle()
@@ -87,7 +103,11 @@ struct HomeScreen: View {
                         weekAverage: coffeeAverage,
                         gradient: coffeeGradient(for: todayCoffee, goal: coffeeGoal),
                         textColor: todayCoffee > coffeeGoal ? .white : .black,
-                        onAdd: onAddCoffee
+                        onAdd: onAddCoffee,
+                        unitPriceLabel: isPremium && coffeePrice > 0 ? formatCurrency(coffeePrice, currencyCode: currencyCode) : nil,
+                        weekSpendingLabel: isPremium && coffeePrice > 0 ? formatCurrency(Double(weekCoffeeTotal) * coffeePrice, currencyCode: currencyCode) : nil,
+                        averageSpendingLabel: isPremium && coffeePrice > 0 ? formatCurrency(coffeeAverage * coffeePrice, currencyCode: currencyCode) : nil,
+                        totalSpendingLabel: isPremium && coffeePrice > 0 ? formatCurrency(Double(lifetimeCoffee) * coffeePrice, currencyCode: currencyCode) : nil
                     )
                     .overlay(alignment: .bottom) {
                         Rectangle()
@@ -109,12 +129,68 @@ struct HomeScreen: View {
                     )
                 }
 
+                if let cigaretteTaperGoal, trackCigarettes {
+                    TaperProgressBanner(
+                        habit: .cigarettes,
+                        currentGoal: cigaretteTaperGoal,
+                        todayCount: todayCigarettes
+                    )
+                }
+
+                if let coffeeTaperGoal, trackCoffee {
+                    TaperProgressBanner(
+                        habit: .coffee,
+                        currentGoal: coffeeTaperGoal,
+                        todayCount: todayCoffee
+                    )
+                }
+
                 WeeklyTrendCard(
                     records: currentWeekRecords,
                     trackCoffee: trackCoffee,
                     trackCigarettes: trackCigarettes,
+                    isPremium: isPremium,
                     onOpenHistory: onOpenHistory
                 )
+
+                if isPremium {
+                    if cigarettePrice > 0 || coffeePrice > 0 {
+                        WeeklySpendingCard(
+                            records: currentWeekRecords,
+                            trackCoffee: trackCoffee,
+                            trackCigarettes: trackCigarettes,
+                            cigarettePrice: cigarettePrice,
+                            coffeePrice: coffeePrice,
+                            currencyCode: currencyCode,
+                            lifetimeCigarettes: lifetimeCigarettes,
+                            lifetimeCoffee: lifetimeCoffee
+                        )
+                    } else {
+                        SpendingSetupCard(onOpenSettings: onOpenPricingSettings)
+                        
+                    }
+                }
+
+                if isPremium {
+                    PremiumHomeHubCard(
+                        trackCoffee: trackCoffee,
+                        trackCigarettes: trackCigarettes,
+                        cigarettePrice: cigarettePrice,
+                        coffeePrice: coffeePrice,
+                        currencyCode: currencyCode,
+                        onOpenMonthlyInsights: onOpenMonthlyInsights,
+                        onOpenSettings: onOpenPremiumSettings,
+                        onOpenPricingSettings: onOpenPricingSettings
+                    )
+                    .padding(.top, 18)
+                } else {
+                    PremiumFeatureShowcaseCard(
+                        trackCoffee: trackCoffee,
+                        trackCigarettes: trackCigarettes,
+                        onUpgrade: onOpenPremiumUpgrade
+                    )
+                    .padding(.top, 18)
+                }
             }
         }
         .overlay(alignment: .top) {
@@ -180,8 +256,7 @@ struct HomeScreen: View {
     }
 
     private var currentWeekRecords: [DayRecord] {
-        let today = calendar.startOfDay(for: Date())
-        return weekRecords.filter { calendar.isDate($0.date, equalTo: today, toGranularity: .weekOfYear) }
+        weekRecords
     }
 
     private var cigaretteLoggedDaysThisWeek: Int {
@@ -241,6 +316,507 @@ struct HomeScreen: View {
             withAnimation(.easeOut(duration: 0.28)) {
                 showAwardPopup = false
             }
+        }
+    }
+}
+
+private struct PremiumHomeHubCard: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    let trackCoffee: Bool
+    let trackCigarettes: Bool
+    let cigarettePrice: Double
+    let coffeePrice: Double
+    let currencyCode: String
+    let onOpenMonthlyInsights: () -> Void
+    let onOpenSettings: () -> Void
+    let onOpenPricingSettings: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("PRO ACCESS")
+                        .font(.system(size: 11, weight: .heavy))
+                        .tracking(1.0)
+                        .foregroundStyle(Color.cbMindfulTeal)
+
+                    Text("Cutback Pro")
+                        .font(.system(size: 30, weight: .bold))
+                        .foregroundStyle(.black)
+
+                    Text("Your premium tools are ready. Jump straight into insights, plans, and reminders.")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 0)
+
+                PremiumBadge()
+            }
+
+            if horizontalSizeClass == .regular {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 12) {
+                    quickActionRow(
+                        icon: "calendar",
+                        accent: Color(hex: "6FA59A"),
+                        title: "Monthly Insights",
+                        subtitle: "Review your full month and spot heavy days quickly.",
+                        actionTitle: "Open",
+                        action: onOpenMonthlyInsights
+                    )
+
+                    quickActionRow(
+                        icon: "chart.line.downtrend.xyaxis",
+                        accent: Color(hex: "A77A53"),
+                        title: "Taper Plans",
+                        subtitle: taperSubtitle,
+                        actionTitle: "Settings",
+                        action: onOpenSettings
+                    )
+
+                    quickActionRow(
+                        icon: "bell.badge.fill",
+                        accent: Color(hex: "D98A7B"),
+                        title: "Smart Reminders",
+                        subtitle: "Adjust your check-ins and schedule from Settings.",
+                        actionTitle: "Settings",
+                        action: onOpenSettings
+                    )
+
+                    quickActionRow(
+                        icon: "banknote",
+                        accent: Color(hex: "4CAF50"),
+                        title: "Cost Tracking",
+                        subtitle: spendingSubtitle,
+                        actionTitle: "Set Prices",
+                        action: onOpenPricingSettings
+                    )
+                }
+
+                tipRow
+            } else {
+                VStack(spacing: 12) {
+                    quickActionRow(
+                        icon: "calendar",
+                        accent: Color(hex: "6FA59A"),
+                        title: "Monthly Insights",
+                        subtitle: "Review your full month and spot heavy days quickly.",
+                        actionTitle: "Open",
+                        action: onOpenMonthlyInsights
+                    )
+
+                    quickActionRow(
+                        icon: "chart.line.downtrend.xyaxis",
+                        accent: Color(hex: "A77A53"),
+                        title: "Taper Plans",
+                        subtitle: taperSubtitle,
+                        actionTitle: "Settings",
+                        action: onOpenSettings
+                    )
+
+                    quickActionRow(
+                        icon: "bell.badge.fill",
+                        accent: Color(hex: "D98A7B"),
+                        title: "Smart Reminders",
+                        subtitle: "Adjust your check-ins and schedule from Settings.",
+                        actionTitle: "Settings",
+                        action: onOpenSettings
+                    )
+
+                    quickActionRow(
+                        icon: "banknote",
+                        accent: Color(hex: "4CAF50"),
+                        title: "Cost Tracking",
+                        subtitle: spendingSubtitle,
+                        actionTitle: "Set Prices",
+                        action: onOpenPricingSettings
+                    )
+
+                    tipRow
+                }
+            }
+        }
+        .padding(22)
+        .background(
+            Color.white.opacity(0.9),
+            in: RoundedRectangle(cornerRadius: 32, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 32, style: .continuous)
+                .stroke(Color.black.opacity(0.06), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.05), radius: 16, y: 8)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 22)
+    }
+
+    private var taperSubtitle: String {
+        if trackCigarettes && trackCoffee {
+            return "Tune gradual reduction plans for both habits in one place."
+        } else if trackCigarettes {
+            return "Update your cigarette taper goals and weekly targets."
+        } else {
+            return "Update your coffee taper goals and weekly targets."
+        }
+    }
+
+    private var spendingSubtitle: String {
+        if cigarettePrice > 0 || coffeePrice > 0 {
+            var parts: [String] = []
+            if trackCigarettes && cigarettePrice > 0 {
+                parts.append("Cigarettes \(formatCurrency(cigarettePrice, currencyCode: currencyCode))")
+            }
+            if trackCoffee && coffeePrice > 0 {
+                parts.append("Coffee \(formatCurrency(coffeePrice, currencyCode: currencyCode))")
+            }
+            return parts.joined(separator: " • ")
+        }
+
+        return "Add per-item prices to unlock weekly and lifetime spending charts."
+    }
+
+    private var tipRow: some View {
+        HStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color(hex: "7AA7B6").opacity(0.16))
+                .frame(width: 52, height: 52)
+                .overlay {
+                    Image(systemName: "tag.fill")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(Color(hex: "7AA7B6"))
+                }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Trigger Logging")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.black)
+
+                Text("Log coffee or cigarettes and you’ll be prompted to capture the trigger right after each entry.")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .background(Color(hex: "F8F6F1"), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private func quickActionRow(
+        icon: String,
+        accent: Color,
+        title: String,
+        subtitle: String,
+        actionTitle: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        HStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(accent.opacity(0.16))
+                .frame(width: 52, height: 52)
+                .overlay {
+                    Image(systemName: icon)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(accent)
+                }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.black)
+
+                Text(subtitle)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
+
+            Button(action: action) {
+                HStack(spacing: 4) {
+                    Text(actionTitle)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 10, weight: .bold))
+                }
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.black)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(Color(hex: "F3F1EA"), in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16)
+        .background(Color(hex: "F8F6F1"), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+private struct SpendingSetupCard: View {
+    let onOpenSettings: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                Image(systemName: "banknote")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(Color(hex: "4CAF50"))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Weekly Spending")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(.black)
+                    Text("Set your cigarette or coffee prices in Settings to see the spending graph.")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Button(action: onOpenSettings) {
+                HStack(spacing: 8) {
+                    Image(systemName: "slider.horizontal.3")
+                    Text("Set Prices in Settings")
+                        .font(.system(size: 15, weight: .bold))
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 12, weight: .black))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 15)
+                .background(
+                    LinearGradient(
+                        colors: [Color(hex: "4CAF50"), Color(hex: "2E7D32")],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ),
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                )
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(
+                colors: [Color(hex: "F4FAF0"), Color(hex: "EEF4ED")],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Color.black.opacity(0.06))
+                .frame(height: 1)
+        }
+    }
+}
+
+private struct PremiumFeatureShowcaseCard: View {
+    let trackCoffee: Bool
+    let trackCigarettes: Bool
+    let onUpgrade: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            heroPanel
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                previewTile(
+                    icon: "chart.line.downtrend.xyaxis",
+                    accent: Color(hex: "A77A53"),
+                    title: "Taper Plans",
+                    subtitle: taperSubtitle
+                )
+
+                previewTile(
+                    icon: "bell.badge.fill",
+                    accent: Color(hex: "D98A7B"),
+                    title: "Smart Reminders",
+                    subtitle: "Supportive check-ins that fit your day."
+                )
+
+                previewTile(
+                    icon: "tag.fill",
+                    accent: Color(hex: "7AA7B6"),
+                    title: "Trigger Patterns",
+                    subtitle: "Spot what pushes you off track."
+                )
+
+                previewTile(
+                    icon: "square.grid.2x2.fill",
+                    accent: Color(hex: "6FA59A"),
+                    title: "Premium Widgets",
+                    subtitle: "Glanceable progress right from the Home Screen."
+                )
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Button(action: onUpgrade) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "crown.fill")
+                        Text("Unlock Pro")
+                            .font(.system(size: 15, weight: .bold))
+
+                        Spacer(minLength: 0)
+
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 12, weight: .black))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 15)
+                    .background(
+                        LinearGradient(
+                            colors: [Color(hex: "BF9362"), Color(hex: "8F6A48")],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Text("Build steadier routines with plans, reminders, trigger tracking, and premium widgets.")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(22)
+        .background(
+            LinearGradient(
+                colors: [Color.white.opacity(0.96), Color(hex: "FBF8F2")],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 32, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 32, style: .continuous)
+                .stroke(Color.black.opacity(0.06), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.05), radius: 16, y: 8)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 22)
+    }
+
+    private var taperSubtitle: String {
+        if trackCigarettes && trackCoffee {
+            return "Build gradual reduction plans for both cigarettes and coffee."
+        } else if trackCigarettes {
+            return "Turn your cigarette goal into a gradual weekly step-down plan."
+        } else {
+            return "Turn your coffee goal into a gradual weekly step-down plan."
+        }
+    }
+
+    private var heroPanel: some View {
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(hex: "F4EFE4"), Color(hex: "E7F2EC")],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+
+            Circle()
+                .fill(Color.cbMindfulTeal.opacity(0.12))
+                .frame(width: 120, height: 120)
+                .offset(x: 180, y: -40)
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center) {
+                    Text("PREMIUM")
+                        .font(.system(size: 11, weight: .heavy))
+                        .tracking(1.1)
+                        .foregroundStyle(Color.cbCoffeeOrange)
+
+                    Spacer(minLength: 0)
+
+                    PremiumBadge()
+                }
+
+                Text(headline)
+                    .font(.system(size: 30, weight: .bold))
+                    .foregroundStyle(.black)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text("Move from logging to follow-through with tools that coach the next better choice.")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 8) {
+                    heroChip(text: "Plans")
+                    heroChip(text: "Reminders")
+                    heroChip(text: "Widgets")
+                }
+            }
+            .padding(20)
+        }
+        .frame(minHeight: 214)
+    }
+
+    private func previewTile(icon: String, accent: Color, title: String, subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .fill(accent.opacity(0.15))
+                .frame(width: 46, height: 46)
+                .overlay {
+                    Image(systemName: icon)
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(accent)
+                }
+
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.black)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.secondary)
+                }
+
+                Text(subtitle)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 154, alignment: .topLeading)
+        .padding(16)
+        .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.black.opacity(0.05), lineWidth: 1)
+        }
+    }
+
+    private func heroChip(text: String) -> some View {
+        Text(text)
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(.black.opacity(0.72))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.white.opacity(0.72), in: Capsule())
+    }
+
+    private var headline: String {
+        if trackCigarettes && trackCoffee {
+            return "Make both habits easier to manage."
+        } else if trackCigarettes {
+            return "Stay ahead of cigarette triggers."
+        } else {
+            return "Build calmer coffee routines."
         }
     }
 }
@@ -401,6 +977,8 @@ private struct DashboardRewardCard: View {
 }
 
 private struct MindfulMomentsSection: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     let trackCigarettes: Bool
     let trackCoffee: Bool
     let cigaretteBreatheDuration: Int
@@ -411,40 +989,57 @@ private struct MindfulMomentsSection: View {
     let onUpdateCoffeeMindfulDuration: (Int) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            if trackCigarettes {
-                MindfulMomentCard(
-                    title: "Breathing reset",
-                    duration: cigaretteBreatheDuration,
-                    subtitle: "Guided breath",
-                    durationOptions: [30, 45, 60],
-                    decorativeKind: .breathing,
-                    accent: Color(hex: "4FC3F7"),
-                    background: [Color(hex: "EAF7FF"), Color(hex: "D8F0FF")],
-                    actionTitle: "Start",
-                    action: onOpenCigaretteMindfulMoment,
-                    onSelectDuration: onUpdateCigaretteMindfulDuration
-                ) {
-                    BreathingResetGraphic()
+        Group {
+            if horizontalSizeClass == .regular, trackCigarettes, trackCoffee {
+                HStack(spacing: 0) {
+                    cigaretteCard
+                    coffeeCard
                 }
-            }
+            } else {
+                VStack(spacing: 0) {
+                    if trackCigarettes {
+                        cigaretteCard
+                    }
 
-            if trackCoffee {
-                MindfulMomentCard(
-                    title: "Coffee slow sip",
-                    duration: coffeeSipDuration,
-                    subtitle: "Savor break",
-                    durationOptions: [10, 20, 30],
-                    decorativeKind: .coffee,
-                    accent: Color(hex: "A0603A"),
-                    background: [Color(hex: "F6EADB"), Color(hex: "EAD8C0")],
-                    actionTitle: "Start",
-                    action: onOpenCoffeeMindfulMoment,
-                    onSelectDuration: onUpdateCoffeeMindfulDuration
-                ) {
-                    CoffeeSlowSipGraphic()
+                    if trackCoffee {
+                        coffeeCard
+                    }
                 }
             }
+        }
+    }
+
+    private var cigaretteCard: some View {
+        MindfulMomentCard(
+            title: "Breathing reset",
+            duration: cigaretteBreatheDuration,
+            subtitle: "Guided breath",
+            durationOptions: [30, 45, 60],
+            decorativeKind: .breathing,
+            accent: Color(hex: "4FC3F7"),
+            background: [Color(hex: "EAF7FF"), Color(hex: "D8F0FF")],
+            actionTitle: "Start",
+            action: onOpenCigaretteMindfulMoment,
+            onSelectDuration: onUpdateCigaretteMindfulDuration
+        ) {
+            BreathingResetGraphic()
+        }
+    }
+
+    private var coffeeCard: some View {
+        MindfulMomentCard(
+            title: "Coffee slow sip",
+            duration: coffeeSipDuration,
+            subtitle: "Savor break",
+            durationOptions: [10, 20, 30],
+            decorativeKind: .coffee,
+            accent: Color(hex: "A0603A"),
+            background: [Color(hex: "F6EADB"), Color(hex: "EAD8C0")],
+            actionTitle: "Start",
+            action: onOpenCoffeeMindfulMoment,
+            onSelectDuration: onUpdateCoffeeMindfulDuration
+        ) {
+            CoffeeSlowSipGraphic()
         }
     }
 }
@@ -716,10 +1311,48 @@ private struct CoffeeSlowSipGraphic: View {
     }
 }
 
+private struct TaperProgressBanner: View {
+    let habit: HabitKind
+    let currentGoal: Int
+    let todayCount: Int
+
+    private var isOnTrack: Bool { todayCount <= currentGoal }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "chart.line.downtrend.xyaxis")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(isOnTrack ? Color(hex: "4CAF50") : Color(hex: "FF9800"))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Taper Plan: \(habit == .cigarettes ? "Cigarettes" : "Coffee")")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.black)
+
+                Text("This week's goal: \(currentGoal)/day — \(isOnTrack ? "On track" : "Over target")")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 0)
+
+            PremiumBadge(small: true)
+        }
+        .padding(16)
+        .background(
+            isOnTrack
+                ? Color(hex: "E8F5E9")
+                : Color(hex: "FFF3E0"),
+            in: Rectangle()
+        )
+    }
+}
+
 private struct WeeklyTrendCard: View {
     let records: [DayRecord]
     let trackCoffee: Bool
     let trackCigarettes: Bool
+    var isPremium: Bool = false
     let onOpenHistory: () -> Void
 
     private var maxValue: Int {
@@ -1037,4 +1670,220 @@ private struct AwardCelebrationPopup: View {
             }
         }
     }
+}
+
+private struct WeeklySpendingCard: View {
+    let records: [DayRecord]
+    let trackCoffee: Bool
+    let trackCigarettes: Bool
+    let cigarettePrice: Double
+    let coffeePrice: Double
+    let currencyCode: String
+    let lifetimeCigarettes: Int
+    let lifetimeCoffee: Int
+
+    private var spendingSeries: [SpendingSeries] {
+        var series: [SpendingSeries] = []
+
+        if trackCigarettes && cigarettePrice > 0 {
+            series.append(
+                SpendingSeries(
+                    id: "cigarettes",
+                    title: "Cigarettes",
+                    points: records.enumerated().map { index, record in
+                        SpendingPoint(dayLabel: record.shortName, dayIndex: index, amount: Double(record.cigarettes) * cigarettePrice)
+                    },
+                    color: Color(hex: "FF5A5F")
+                )
+            )
+        }
+
+        if trackCoffee && coffeePrice > 0 {
+            series.append(
+                SpendingSeries(
+                    id: "coffee",
+                    title: "Coffee",
+                    points: records.enumerated().map { index, record in
+                        SpendingPoint(dayLabel: record.shortName, dayIndex: index, amount: Double(record.coffee) * coffeePrice)
+                    },
+                    color: Color(hex: "8B5E3C")
+                )
+            )
+        }
+
+        return series
+    }
+
+    private var maxAmount: Double {
+        max(
+            spendingSeries.flatMap { $0.points.map(\.amount) }.max() ?? 0,
+            1
+        )
+    }
+
+    private var weekCigaretteSpending: Double {
+        Double(records.reduce(0) { $0 + $1.cigarettes }) * cigarettePrice
+    }
+
+    private var weekCoffeeSpending: Double {
+        Double(records.reduce(0) { $0 + $1.coffee }) * coffeePrice
+    }
+
+    private var weekTotalSpending: Double {
+        (trackCigarettes ? weekCigaretteSpending : 0) + (trackCoffee ? weekCoffeeSpending : 0)
+    }
+
+    private var totalCigaretteSpending: Double {
+        Double(lifetimeCigarettes) * cigarettePrice
+    }
+
+    private var totalCoffeeSpending: Double {
+        Double(lifetimeCoffee) * coffeePrice
+    }
+
+    private var totalSpending: Double {
+        (trackCigarettes ? totalCigaretteSpending : 0) + (trackCoffee ? totalCoffeeSpending : 0)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: "banknote")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(Color(hex: "4CAF50"))
+
+                Text("Weekly Spending")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(.black)
+
+                Spacer(minLength: 0)
+
+                PremiumBadge(small: true)
+            }
+
+            HStack(spacing: 12) {
+                ForEach(spendingSeries, id: \.id) { series in
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(series.color)
+                            .frame(width: 10, height: 10)
+
+                        Text(series.title)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(.black.opacity(0.72))
+                    }
+                }
+            }
+
+            GeometryReader { geometry in
+                let barAreaWidth = geometry.size.width
+                let dayCount = max(records.count, 1)
+
+                HStack(alignment: .bottom, spacing: 0) {
+                    ForEach(0..<dayCount, id: \.self) { dayIndex in
+                        let dayWidth = barAreaWidth / CGFloat(dayCount)
+                        spendingBarsForDay(dayIndex: dayIndex, width: dayWidth)
+                    }
+                }
+            }
+            .frame(height: 140)
+            .padding(12)
+            .background(Color(hex: "F8F9FB"), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(Color.black.opacity(0.06), lineWidth: 1)
+            }
+
+            dayAxisRow
+
+            HStack(spacing: 8) {
+                spendingChip(label: "This Week", value: formatCurrency(weekTotalSpending, currencyCode: currencyCode), tint: Color(hex: "4CAF50"))
+                spendingChip(label: "All Time", value: formatCurrency(totalSpending, currencyCode: currencyCode), tint: Color(hex: "FF9800"))
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(
+                colors: [Color(hex: "F4FAF0"), Color(hex: "EEF4ED")],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Color.black.opacity(0.06))
+                .frame(height: 1)
+        }
+    }
+
+    private func spendingBarsForDay(dayIndex: Int, width: CGFloat) -> some View {
+        let seriesCount = spendingSeries.count
+        let barSpacing: CGFloat = 2
+        let sidePadding: CGFloat = 4
+        let totalBarWidth = width - sidePadding * 2
+        let barWidth = seriesCount > 1 ? (totalBarWidth - barSpacing) / CGFloat(seriesCount) : totalBarWidth
+
+        return HStack(alignment: .bottom, spacing: barSpacing) {
+            ForEach(spendingSeries, id: \.id) { series in
+                let amount = dayIndex < series.points.count ? series.points[dayIndex].amount : 0
+                let height = maxAmount > 0 ? CGFloat(amount / maxAmount) * 120 : 0
+
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(series.color)
+                    .frame(width: barWidth, height: max(height, amount > 0 ? 4 : 0))
+            }
+        }
+        .frame(width: width)
+    }
+
+    private var dayAxisRow: some View {
+        Group {
+            if records.count <= 1, let record = records.first {
+                HStack {
+                    Text(record.shortName)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.black.opacity(0.58))
+                    Spacer()
+                }
+            } else {
+                HStack(spacing: 0) {
+                    ForEach(records) { record in
+                        Text(record.shortName)
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.black.opacity(0.58))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private func spendingChip(label: String, value: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.system(size: 16, weight: .black))
+                .foregroundStyle(tint)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color.white.opacity(0.88), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+private struct SpendingSeries: Identifiable {
+    let id: String
+    let title: String
+    let points: [SpendingPoint]
+    let color: Color
+}
+
+private struct SpendingPoint {
+    let dayLabel: String
+    let dayIndex: Int
+    let amount: Double
 }

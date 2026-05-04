@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum HabitKind {
+enum HabitKind: String, Codable {
     case cigarettes
     case coffee
 }
@@ -385,6 +385,18 @@ struct HabitDashboardCard: View {
     let gradient: [Color]
     let textColor: Color
     let onAdd: () -> Void
+    var unitPriceLabel: String? = nil
+    var weekSpendingLabel: String? = nil
+    var averageSpendingLabel: String? = nil
+    var totalSpendingLabel: String? = nil
+
+    private var cardHeight: CGFloat {
+        hasSpendingMetrics ? 360 : 300
+    }
+
+    private var hasSpendingMetrics: Bool {
+        unitPriceLabel != nil || weekSpendingLabel != nil || averageSpendingLabel != nil || totalSpendingLabel != nil
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -438,6 +450,7 @@ struct HabitDashboardCard: View {
                             value: "\(lifetimeTotal)"
                         )
                     }
+
                 }
 
                 Spacer(minLength: 0)
@@ -449,6 +462,10 @@ struct HabitDashboardCard: View {
                 HStack {
                     Spacer()
                     VStack(alignment: .trailing, spacing: 12) {
+                        if hasSpendingMetrics {
+                            spendingMetricsGrid
+                        }
+
                         progressUnitGrid
 
                         SmallGlassButton(systemImage: "plus", action: onAdd)
@@ -459,7 +476,40 @@ struct HabitDashboardCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 300)
+        .frame(minHeight: cardHeight)
+    }
+
+    private var spendingMetricItems: [(label: String, value: String)] {
+        var items: [(label: String, value: String)] = []
+        if let unitPriceLabel {
+            items.append((label: "Price", value: unitPriceLabel))
+        }
+        if let weekSpendingLabel {
+            items.append((label: "Week Spent", value: weekSpendingLabel))
+        }
+        if let averageSpendingLabel {
+            items.append((label: "Avg Spend", value: averageSpendingLabel))
+        }
+        if let totalSpendingLabel {
+            items.append((label: "Total Spent", value: totalSpendingLabel))
+        }
+        return items
+    }
+
+    private var spendingMetricsGrid: some View {
+        LazyVGrid(
+            columns: [
+                GridItem(.fixed(92), spacing: 8),
+                GridItem(.fixed(92), spacing: 8)
+            ],
+            alignment: .trailing,
+            spacing: 8
+        ) {
+            ForEach(Array(spendingMetricItems.enumerated()), id: \.offset) { _, item in
+                weeklyChip(label: item.label, value: item.value)
+            }
+        }
+        .frame(width: 192, alignment: .trailing)
     }
 
     @ViewBuilder
@@ -644,6 +694,25 @@ struct MenuRow: View {
     }
 }
 
+struct PremiumBadge: View {
+    var small = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "crown.fill")
+                .font(.system(size: small ? 9 : 11, weight: .bold))
+            if !small {
+                Text("PRO")
+                    .font(.system(size: 10, weight: .heavy))
+            }
+        }
+        .foregroundStyle(Color(hex: "A26C1A"))
+        .padding(.horizontal, small ? 6 : 8)
+        .padding(.vertical, small ? 4 : 5)
+        .background(Color(hex: "FFE680").opacity(0.6), in: Capsule())
+    }
+}
+
 struct SurfaceCard<Content: View>: View {
     var background: AnyShapeStyle = AnyShapeStyle(
         LinearGradient(colors: [Color.white, Color.white.opacity(0.95)], startPoint: .top, endPoint: .bottom)
@@ -676,6 +745,46 @@ struct SurfaceCard<Content: View>: View {
                     .stroke(borderColor, lineWidth: 1)
             }
             .shadow(color: shadowColor, radius: 22, y: 10)
+    }
+}
+
+struct EdgeSection<Content: View>: View {
+    var background: AnyShapeStyle = AnyShapeStyle(
+        LinearGradient(colors: [Color.white, Color.white.opacity(0.96)], startPoint: .top, endPoint: .bottom)
+    )
+    var dividerColor: Color = Color.black.opacity(0.06)
+    var contentPadding = EdgeInsets(top: 22, leading: 20, bottom: 22, trailing: 20)
+    @ViewBuilder let content: Content
+
+    init(
+        background: AnyShapeStyle = AnyShapeStyle(
+            LinearGradient(colors: [Color.white, Color.white.opacity(0.96)], startPoint: .top, endPoint: .bottom)
+        ),
+        dividerColor: Color = Color.black.opacity(0.06),
+        contentPadding: EdgeInsets = EdgeInsets(top: 22, leading: 20, bottom: 22, trailing: 20),
+        @ViewBuilder content: () -> Content
+    ) {
+        self.background = background
+        self.dividerColor = dividerColor
+        self.contentPadding = contentPadding
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .padding(contentPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(background, in: Rectangle())
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(dividerColor)
+                    .frame(height: 1)
+            }
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(dividerColor)
+                    .frame(height: 1)
+            }
     }
 }
 

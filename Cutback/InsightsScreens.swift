@@ -12,14 +12,11 @@ struct HistoryScreen: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("7-Day History")
-                .font(.system(size: 36, weight: .bold))
-                .foregroundStyle(.black)
-
-            Text("Your consumption journey this week")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            insightsHeader(
+                title: "7-Day History",
+                subtitle: "Your consumption journey this week"
+            )
 
             ForEach(Array(displayRecords.enumerated()), id: \.element.id) { index, record in
                 HistoryDayCard(
@@ -29,9 +26,9 @@ struct HistoryScreen: View {
                 )
             }
 
-            SurfaceCard(
+            EdgeSection(
                 background: AnyShapeStyle(LinearGradient(colors: [Color(hex: "EAF4FF"), Color(hex: "DFF7FF")], startPoint: .topLeading, endPoint: .bottomTrailing)),
-                borderColor: Color.blue.opacity(0.2)
+                dividerColor: Color.blue.opacity(0.2)
             ) {
                 VStack(alignment: .leading, spacing: 10) {
                     Label("Weekly Insight", systemImage: "lightbulb.fill")
@@ -78,16 +75,13 @@ struct WeeklyStatsScreen: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Weekly Stats")
-                .font(.system(size: 36, weight: .bold))
-                .foregroundStyle(.black)
+        VStack(alignment: .leading, spacing: 0) {
+            insightsHeader(
+                title: "Weekly Stats",
+                subtitle: "Your consumption patterns this week"
+            )
 
-            Text("Your consumption patterns this week")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(.secondary)
-
-            HStack(spacing: 14) {
+            HStack(spacing: 0) {
                 StatsCard(
                     title: "Coffee",
                     subtitle: "Daily Avg",
@@ -108,7 +102,7 @@ struct WeeklyStatsScreen: View {
                 )
             }
 
-            SurfaceCard {
+            EdgeSection {
                 VStack(alignment: .leading, spacing: 18) {
                     Label("Distribution", systemImage: "chart.bar.fill")
                         .font(.system(size: 20, weight: .bold))
@@ -128,7 +122,7 @@ struct WeeklyStatsScreen: View {
                 }
             }
 
-            SurfaceCard(background: AnyShapeStyle(LinearGradient(colors: [Color.white, Color.white.opacity(0.92)], startPoint: .top, endPoint: .bottom))) {
+            EdgeSection(background: AnyShapeStyle(LinearGradient(colors: [Color.white, Color.white.opacity(0.92)], startPoint: .top, endPoint: .bottom))) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Today Snapshot")
                         .font(.system(size: 20, weight: .bold))
@@ -147,10 +141,9 @@ struct HistoryDayCard: View {
     let intensity: CGFloat
 
     var body: some View {
-        SurfaceCard(
+        EdgeSection(
             background: AnyShapeStyle(Color.white),
-            borderColor: isToday ? Color.purple.opacity(0.24) : Color.gray.opacity(0.08),
-            shadowColor: .purple.opacity(0.12)
+            dividerColor: isToday ? Color.purple.opacity(0.24) : Color.gray.opacity(0.08)
         ) {
             HStack(alignment: .top, spacing: 14) {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -213,7 +206,7 @@ struct HistoryDayCard: View {
                 }
             }
             .background(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                Rectangle()
                     .fill(statusColor.opacity(0.08))
                     .frame(maxWidth: .infinity)
                     .scaleEffect(x: intensity, y: 1, anchor: .leading)
@@ -279,7 +272,7 @@ struct StatsCard: View {
     let colors: [Color]
 
     var body: some View {
-        SurfaceCard {
+        EdgeSection {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -311,10 +304,24 @@ struct StatsCard: View {
                     .foregroundStyle(colors.first ?? .primary)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
-                    .background((colors.first ?? .blue).opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background((colors.first ?? .blue).opacity(0.1), in: Rectangle())
             }
         }
     }
+}
+
+private func insightsHeader(title: String, subtitle: String) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+        Text(title)
+            .font(.system(size: 36, weight: .bold))
+            .foregroundStyle(.black)
+
+        Text(subtitle)
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(.secondary)
+    }
+    .padding(.horizontal, 20)
+    .padding(.bottom, 20)
 }
 
 struct DistributionRow: View {

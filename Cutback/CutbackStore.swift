@@ -104,6 +104,17 @@ final class CutbackStore: ObservableObject {
     var coffeeMindfulness: Bool { state.coffeeMindfulness }
     var cigaretteBreatheDuration: Int { state.cigaretteBreatheDuration }
     var coffeeSipDuration: Int { state.coffeeSipDuration }
+    var logEntries: [HabitLogEntry] { state.logEntries }
+    var extendedArchive: [ArchivedDay] { state.extendedArchive }
+    var cigaretteTaperPlan: TaperPlanConfig? { state.cigaretteTaperPlan }
+    var coffeeTaperPlan: TaperPlanConfig? { state.coffeeTaperPlan }
+    var remindersEnabled: Bool { state.remindersEnabled }
+    var reminderTimes: [ReminderTime] { state.reminderTimes }
+    var cigarettePrice: Double { state.cigarettePrice }
+    var coffeePrice: Double { state.coffeePrice }
+    var currencyCode: String { state.currencyCode }
+
+    var hasPricing: Bool { state.cigarettePrice > 0 || state.coffeePrice > 0 }
 
     var displayDayText: String {
         state.lastEntryDate.formatted(.dateTime.weekday(.wide))
@@ -213,6 +224,97 @@ final class CutbackStore: ObservableObject {
         state.coffeeSipDuration = coffeeSipDuration
     }
 
+    // MARK: - Premium Features
+
+    func addLogEntry(habit: HabitKind, triggers: [LogTrigger]) {
+        let entry = HabitLogEntry(date: Date(), habit: habit, triggers: triggers)
+        state.logEntries.append(entry)
+        trimLogEntries()
+    }
+
+    func setCigaretteTaperPlan(_ plan: TaperPlanConfig?) {
+        state.cigaretteTaperPlan = plan
+    }
+
+    func setCoffeeTaperPlan(_ plan: TaperPlanConfig?) {
+        state.coffeeTaperPlan = plan
+    }
+
+    func activeTaperGoal(for habit: HabitKind) -> Int? {
+        let plan: TaperPlanConfig?
+        switch habit {
+        case .cigarettes: plan = state.cigaretteTaperPlan
+        case .coffee: plan = state.coffeeTaperPlan
+        }
+        guard let plan, plan.isActive else { return nil }
+        return plan.goalForDate()
+    }
+
+    func setRemindersEnabled(_ enabled: Bool) {
+        state.remindersEnabled = enabled
+    }
+
+    func setReminderTimes(_ times: [ReminderTime]) {
+        state.reminderTimes = times
+    }
+
+    func updatePricing(cigarettePrice: Double, coffeePrice: Double, currencyCode: String) {
+        state.cigarettePrice = cigarettePrice
+        state.coffeePrice = coffeePrice
+        state.currencyCode = currencyCode
+    }
+
+    func triggerSummary(for days: Int = 30) -> [LogTrigger: Int] {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+        let recent = state.logEntries.filter { $0.date >= cutoff }
+        var counts: [LogTrigger: Int] = [:]
+        for entry in recent {
+            for trigger in entry.triggers {
+                counts[trigger, default: 0] += 1
+            }
+        }
+        return counts
+    }
+
+    func extendedRecords(for month: Date) -> [ArchivedDay] {
+        let calendar = Calendar.current
+        let range = calendar.range(of: .day, in: .month, for: month) ?? 1..<2
+        let year = calendar.component(.year, from: month)
+        let monthNum = calendar.component(.month, from: month)
+
+        let today = calendar.startOfDay(for: Date())
+        let archiveByDate = Dictionary(
+            uniqueKeysWithValues: state.extendedArchive.map { (calendar.startOfDay(for: $0.date), $0) }
+        )
+
+        return range.compactMap { day -> ArchivedDay? in
+            var components = DateComponents()
+            components.year = year
+            components.month = monthNum
+            components.day = day
+            guard let date = calendar.date(from: components) else { return nil }
+            let dayStart = calendar.startOfDay(for: date)
+
+            if calendar.isDate(dayStart, inSameDayAs: today) {
+                return ArchivedDay(
+                    date: dayStart,
+                    coffee: state.todayCoffee,
+                    cigarettes: state.todayCigarettes,
+                    breathingResets: state.todayBreathingResets
+                )
+            }
+
+            return archiveByDate[dayStart]
+        }
+    }
+
+    private func trimLogEntries() {
+        let maxEntries = 200
+        if state.logEntries.count > maxEntries {
+            state.logEntries = Array(state.logEntries.suffix(maxEntries))
+        }
+    }
+
     private func configureExternalSync() {
         guard persistenceMode == .persistent else { return }
         let defaults = CutbackShared.sharedDefaults
@@ -312,6 +414,15 @@ final class CutbackStore: ObservableObject {
         state.todayCigarettes = 0
         state.todayBreathingResets = 0
         state.lastEntryDate = currentDay
+
+        var extended = state.extendedArchive
+        extended.removeAll { calendar.isDate($0.date, inSameDayAs: storedDay) }
+        extended.append(archivedToday)
+        let oldestExtended = calendar.date(byAdding: .day, value: -90, to: currentDay) ?? currentDay
+        extended = extended
+            .filter { calendar.startOfDay(for: $0.date) >= oldestExtended }
+            .sorted { $0.date < $1.date }
+        state.extendedArchive = extended
     }
 
     private func save() {
@@ -354,7 +465,10 @@ final class CutbackStore: ObservableObject {
             weekCoffee: weekCofTotal,
             lifetimeCigarettes: state.lifetimeCigarettes,
             lifetimeCoffee: state.lifetimeCoffee,
-            trackedDays: trackedDayCount
+            trackedDays: trackedDayCount,
+            cigarettePrice: state.cigarettePrice,
+            coffeePrice: state.coffeePrice,
+            currencyCode: state.currencyCode
         )
 
         if let snapshotData = try? JSONEncoder().encode(snapshot) {
@@ -498,6 +612,15 @@ struct PersistedState: Codable {
     var coffeeMindfulness: Bool
     var cigaretteBreatheDuration: Int
     var coffeeSipDuration: Int
+    var logEntries: [HabitLogEntry]
+    var extendedArchive: [ArchivedDay]
+    var cigaretteTaperPlan: TaperPlanConfig?
+    var coffeeTaperPlan: TaperPlanConfig?
+    var remindersEnabled: Bool
+    var reminderTimes: [ReminderTime]
+    var cigarettePrice: Double
+    var coffeePrice: Double
+    var currencyCode: String
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -519,6 +642,15 @@ struct PersistedState: Codable {
         coffeeMindfulness = try container.decodeIfPresent(Bool.self, forKey: .coffeeMindfulness) ?? true
         cigaretteBreatheDuration = try container.decodeIfPresent(Int.self, forKey: .cigaretteBreatheDuration) ?? 60
         coffeeSipDuration = try container.decodeIfPresent(Int.self, forKey: .coffeeSipDuration) ?? 20
+        logEntries = try container.decodeIfPresent([HabitLogEntry].self, forKey: .logEntries) ?? []
+        extendedArchive = try container.decodeIfPresent([ArchivedDay].self, forKey: .extendedArchive) ?? []
+        cigaretteTaperPlan = try container.decodeIfPresent(TaperPlanConfig.self, forKey: .cigaretteTaperPlan)
+        coffeeTaperPlan = try container.decodeIfPresent(TaperPlanConfig.self, forKey: .coffeeTaperPlan)
+        remindersEnabled = try container.decodeIfPresent(Bool.self, forKey: .remindersEnabled) ?? false
+        reminderTimes = try container.decodeIfPresent([ReminderTime].self, forKey: .reminderTimes) ?? []
+        cigarettePrice = try container.decodeIfPresent(Double.self, forKey: .cigarettePrice) ?? 0
+        coffeePrice = try container.decodeIfPresent(Double.self, forKey: .coffeePrice) ?? 0
+        currencyCode = try container.decodeIfPresent(String.self, forKey: .currencyCode) ?? (Locale.current.currency?.identifier ?? "USD")
     }
 
     init(
@@ -539,7 +671,16 @@ struct PersistedState: Codable {
         cigaretteMindfulness: Bool = true,
         coffeeMindfulness: Bool = true,
         cigaretteBreatheDuration: Int = 60,
-        coffeeSipDuration: Int = 20
+        coffeeSipDuration: Int = 20,
+        logEntries: [HabitLogEntry] = [],
+        extendedArchive: [ArchivedDay] = [],
+        cigaretteTaperPlan: TaperPlanConfig? = nil,
+        coffeeTaperPlan: TaperPlanConfig? = nil,
+        remindersEnabled: Bool = false,
+        reminderTimes: [ReminderTime] = [],
+        cigarettePrice: Double = 0,
+        coffeePrice: Double = 0,
+        currencyCode: String = Locale.current.currency?.identifier ?? "USD"
     ) {
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.userName = userName
@@ -559,6 +700,15 @@ struct PersistedState: Codable {
         self.coffeeMindfulness = coffeeMindfulness
         self.cigaretteBreatheDuration = cigaretteBreatheDuration
         self.coffeeSipDuration = coffeeSipDuration
+        self.logEntries = logEntries
+        self.extendedArchive = extendedArchive
+        self.cigaretteTaperPlan = cigaretteTaperPlan
+        self.coffeeTaperPlan = coffeeTaperPlan
+        self.remindersEnabled = remindersEnabled
+        self.reminderTimes = reminderTimes
+        self.cigarettePrice = cigarettePrice
+        self.coffeePrice = coffeePrice
+        self.currencyCode = currencyCode
     }
 
     static var defaultState: PersistedState {
@@ -621,7 +771,10 @@ struct PersistedState: Codable {
             cigaretteMindfulness: true,
             coffeeMindfulness: true,
             cigaretteBreatheDuration: 60,
-            coffeeSipDuration: 20
+            coffeeSipDuration: 20,
+            cigarettePrice: 15,
+            coffeePrice: 5,
+            currencyCode: "INR"
         )
     }
 #endif

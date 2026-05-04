@@ -5,6 +5,8 @@ enum CutbackShared {
     static let persistedStateKey = "cutback.persisted.state"
     static let syncEnvelopeKey = "cutback.sync.envelope"
     static let widgetSnapshotKey = "cutback.widget.snapshot"
+    static let widgetPremiumAccessKey = "cutback.widget.premium.access"
+    static let widgetPendingRouteKey = "cutback.widget.pending.route"
     static let iCloudEnvelopeKey = "cutback.icloud.envelope"
     static let watchEnvelopeKey = "cutback.watch.envelope"
     static let watchSyncRequestKey = "cutback.watch.sync.request"
@@ -30,6 +32,9 @@ struct CutbackWidgetSnapshot: Codable {
     let lifetimeCigarettes: Int
     let lifetimeCoffee: Int
     let trackedDays: Int
+    let cigarettePrice: Double
+    let coffeePrice: Double
+    let currencyCode: String
 
     init(
         userName: String,
@@ -44,7 +49,10 @@ struct CutbackWidgetSnapshot: Codable {
         weekCoffee: Int = 0,
         lifetimeCigarettes: Int = 0,
         lifetimeCoffee: Int = 0,
-        trackedDays: Int = 1
+        trackedDays: Int = 1,
+        cigarettePrice: Double = 0,
+        coffeePrice: Double = 0,
+        currencyCode: String = "USD"
     ) {
         self.userName = userName
         self.trackCigarettes = trackCigarettes
@@ -59,6 +67,9 @@ struct CutbackWidgetSnapshot: Codable {
         self.lifetimeCigarettes = lifetimeCigarettes
         self.lifetimeCoffee = lifetimeCoffee
         self.trackedDays = trackedDays
+        self.cigarettePrice = cigarettePrice
+        self.coffeePrice = coffeePrice
+        self.currencyCode = currencyCode
     }
 
     init(from decoder: Decoder) throws {
@@ -76,6 +87,9 @@ struct CutbackWidgetSnapshot: Codable {
         lifetimeCigarettes = try container.decodeIfPresent(Int.self, forKey: .lifetimeCigarettes) ?? 0
         lifetimeCoffee = try container.decodeIfPresent(Int.self, forKey: .lifetimeCoffee) ?? 0
         trackedDays = try container.decodeIfPresent(Int.self, forKey: .trackedDays) ?? 1
+        cigarettePrice = try container.decodeIfPresent(Double.self, forKey: .cigarettePrice) ?? 0
+        coffeePrice = try container.decodeIfPresent(Double.self, forKey: .coffeePrice) ?? 0
+        currencyCode = try container.decodeIfPresent(String.self, forKey: .currencyCode) ?? "USD"
     }
 }
 
